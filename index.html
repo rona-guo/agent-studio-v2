@@ -1,0 +1,2459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Studio v2.0 — AI原生系统端到端交付工具</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-light: #dbeafe;
+  --primary-dark: #1d4ed8;
+  --success: #059669;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --text: #1e293b;
+  --text-secondary: #64748b;
+  --text-muted: #94a3b8;
+  --sidebar-bg: #1e293b;
+  --sidebar-text: #cbd5e1;
+  --sidebar-active: #2563eb;
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg: 0 4px 6px rgba(0,0,0,.07), 0 10px 15px rgba(0,0,0,.1);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; overflow:hidden; }
+button { cursor:pointer; border:none; font-family:inherit; font-size:14px; }
+input, textarea, select { font-family:inherit; font-size:14px; border:1px solid var(--border); border-radius:var(--radius); padding:8px 12px; outline:none; transition:border-color .2s; }
+input:focus, textarea:focus, select:focus { border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-light); }
+
+/* Sidebar */
+.sidebar { width:260px; background:var(--sidebar-bg); color:var(--sidebar-text); display:flex; flex-direction:column; flex-shrink:0; }
+.sidebar-header { padding:20px; border-bottom:1px solid rgba(255,255,255,.1); }
+.sidebar-header h1 { font-size:18px; font-weight:700; color:#fff; display:flex; align-items:center; gap:8px; }
+.sidebar-header p { font-size:11px; color:var(--text-muted); margin-top:4px; }
+.sidebar-version { font-size:10px; color:rgba(255,255,255,.3); margin-top:2px; }
+.sidebar-actions { padding:12px 16px; border-bottom:1px solid rgba(255,255,255,.1); }
+.btn-new-project { width:100%; padding:10px; background:var(--primary); color:#fff; border-radius:var(--radius); font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px; transition:background .2s; }
+.btn-new-project:hover { background:var(--primary-dark); }
+.sidebar-list { flex:1; overflow-y:auto; padding:8px; }
+.project-item { padding:12px; border-radius:var(--radius); cursor:pointer; margin-bottom:4px; transition:background .15s; display:flex; align-items:center; gap:10px; }
+.project-item:hover { background:rgba(255,255,255,.08); }
+.project-item.active { background:var(--sidebar-active); color:#fff; }
+.project-item .p-icon { width:32px; height:32px; border-radius:6px; background:rgba(255,255,255,.15); display:flex; align-items:center; justify-content:center; font-size:14px; flex-shrink:0; }
+.project-item.active .p-icon { background:rgba(255,255,255,.25); }
+.project-item .p-info { flex:1; min-width:0; }
+.project-item .p-name { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.project-item .p-meta { font-size:11px; color:var(--text-muted); margin-top:2px; }
+.project-item.active .p-meta { color:rgba(255,255,255,.6); }
+.project-item .p-delete { opacity:0; background:none; color:var(--danger); font-size:16px; padding:2px 6px; border-radius:4px; transition:opacity .15s; }
+.project-item:hover .p-delete { opacity:1; }
+.project-item .p-delete:hover { background:rgba(220,38,38,.2); }
+
+/* Main */
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.main-header { padding:16px 24px; background:var(--card); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.main-header h2 { font-size:16px; font-weight:600; }
+.main-header .badge { font-size:12px; padding:4px 10px; border-radius:20px; background:var(--primary-light); color:var(--primary-dark); font-weight:500; }
+.main-content { flex:1; overflow-y:auto; padding:24px; }
+
+/* Welcome */
+.welcome { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center; color:var(--text-secondary); }
+.welcome .w-icon { font-size:64px; margin-bottom:20px; opacity:.5; }
+.welcome h2 { font-size:24px; color:var(--text); margin-bottom:8px; }
+.welcome p { font-size:14px; max-width:400px; line-height:1.6; }
+.welcome .v2-features { margin-top:24px; display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+.welcome .v2-feat { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:12px 16px; font-size:12px; max-width:160px; text-align:left; }
+.welcome .v2-feat .feat-icon { font-size:20px; margin-bottom:6px; }
+.welcome .v2-feat strong { display:block; font-size:13px; color:var(--text); margin-bottom:4px; }
+
+/* Tabs */
+.tabs-wrapper { background:var(--card); border-bottom:1px solid var(--border); flex-shrink:0; overflow-x:auto; }
+.tabs { display:flex; gap:0; padding:0 24px; }
+.tab { padding:12px 18px; font-weight:500; color:var(--text-secondary); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:all .15s; white-space:nowrap; font-size:13px; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--primary); border-bottom-color:var(--primary); }
+.tab .tab-badge { display:inline-block; width:18px; height:18px; border-radius:50%; background:var(--border); color:var(--text-secondary); font-size:10px; text-align:center; line-height:18px; margin-right:5px; font-weight:700; }
+.tab.active .tab-badge { background:var(--primary); color:#fff; }
+.tab.done .tab-badge { background:var(--success); color:#fff; }
+.tab-divider { width:1px; background:var(--border); margin:8px 0; flex-shrink:0; }
+.tab-section-label { padding:14px 8px 12px; font-size:10px; color:var(--text-muted); font-weight:600; letter-spacing:.05em; text-transform:uppercase; white-space:nowrap; }
+
+/* Sub-tabs (for knowledge base) */
+.sub-tabs { display:flex; gap:4px; margin-bottom:20px; background:#f8fafc; padding:4px; border-radius:var(--radius); width:fit-content; }
+.sub-tab { padding:7px 14px; border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; transition:all .15s; color:var(--text-secondary); }
+.sub-tab:hover { color:var(--text); }
+.sub-tab.active { background:var(--card); color:var(--primary); box-shadow:var(--shadow); }
+
+/* Cards */
+.card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; margin-bottom:16px; }
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.card-title { font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; }
+
+/* Form */
+.form-group { margin-bottom:14px; }
+.form-group label { display:block; font-size:13px; font-weight:600; color:var(--text-secondary); margin-bottom:6px; }
+.form-group input, .form-group textarea, .form-group select { width:100%; }
+.form-group textarea { min-height:80px; resize:vertical; }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.form-row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+
+/* File Upload */
+.upload-zone { border:2px dashed var(--border); border-radius:var(--radius); padding:32px; text-align:center; cursor:pointer; transition:all .2s; background:#f8fafc; }
+.upload-zone:hover, .upload-zone.dragover { border-color:var(--primary); background:var(--primary-light); }
+.upload-zone .uz-icon { font-size:36px; margin-bottom:8px; }
+.upload-zone p { font-size:13px; color:var(--text-secondary); }
+.upload-zone .uz-hint { font-size:11px; color:var(--text-muted); margin-top:4px; }
+.file-list { margin-top:12px; }
+.file-item { display:flex; align-items:center; gap:10px; padding:8px 12px; background:#f8fafc; border-radius:var(--radius); margin-bottom:6px; }
+.file-item .fi-icon { font-size:20px; }
+.file-item .fi-name { flex:1; font-size:13px; font-weight:500; }
+.file-item .fi-size { font-size:11px; color:var(--text-muted); }
+.file-item .fi-remove { background:none; color:var(--danger); font-size:16px; padding:2px 6px; }
+
+/* Pain Points */
+.pain-point-card { display:flex; gap:12px; align-items:flex-start; padding:12px; border:1px solid var(--border); border-radius:var(--radius); margin-bottom:8px; background:#fff; }
+.pain-point-card .pp-index { width:28px; height:28px; border-radius:50%; background:var(--primary-light); color:var(--primary-dark); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; }
+.pain-point-card .pp-content { flex:1; }
+.pain-point-card .pp-desc { font-size:14px; margin-bottom:8px; }
+.pain-point-card .pp-meta { display:flex; gap:8px; flex-wrap:wrap; }
+.pain-point-card .pp-meta select { font-size:12px; padding:4px 8px; width:auto; }
+.pp-tag { font-size:11px; padding:3px 8px; border-radius:12px; font-weight:500; }
+.pp-tag.high { background:#fef2f2; color:var(--danger); }
+.pp-tag.mid { background:#fffbeb; color:var(--warning); }
+.pp-tag.low { background:#f0fdf4; color:var(--success); }
+.pp-mode-tabs { display:flex; gap:4px; margin-bottom:16px; }
+.pp-mode-tab { padding:8px 16px; border-radius:var(--radius); font-size:13px; font-weight:500; cursor:pointer; transition:all .15s; background:var(--bg); color:var(--text-secondary); }
+.pp-mode-tab.active { background:var(--primary); color:#fff; }
+.pp-quick-add { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px; }
+.pp-quick-add select, .pp-quick-add input { font-size:13px; }
+.pp-quick-add textarea { grid-column:1/-1; font-size:13px; min-height:60px; }
+.pp-quick-add .btn-add-pp { grid-column:1/-1; }
+.pain-point-card .pp-rolesub { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px; }
+.pain-point-card .pp-rolesub .pp-badge { font-size:11px; padding:2px 8px; border-radius:10px; font-weight:500; }
+.pp-badge-role { background:#ede9fe; color:#7c3aed; }
+.pp-badge-subject { background:#dbeafe; color:var(--primary-dark); }
+.pp-badge-empty { background:#f1f5f9; color:var(--text-muted); }
+
+/* AI Parsing Preview */
+.ai-parse-panel { background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:#fff; border-radius:var(--radius); padding:10px 14px; margin-bottom:16px; }
+.ai-parse-panel .ai-header { display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+.ai-parse-panel .ai-header h3 { display:flex; align-items:center; gap:6px; margin:0; font-size:14px; }
+.ai-parse-panel .ai-desc { font-size:12px; opacity:.85; margin:4px 0 0; display:none; }
+.ai-parse-panel.expanded .ai-desc { display:block; }
+.ai-toggle { font-size:11px; opacity:.7; transition:transform .2s; }
+.ai-parse-panel.expanded .ai-toggle { transform:rotate(180deg); }
+.ai-config-flat { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+.ai-parse-panel input[type=password], .ai-parse-panel input[type=text] { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3); color:#fff; padding:5px 8px; border-radius:6px; font-size:12px; }
+.ai-parse-panel input::placeholder { color:rgba(255,255,255,.45); }
+.ai-parse-panel .btn-ai { background:rgba(255,255,255,.2); color:#fff; border:1px solid rgba(255,255,255,.3); padding:5px 10px; font-size:12px; border-radius:6px; white-space:nowrap; }
+.ai-parse-panel .btn-ai:hover { background:rgba(255,255,255,.35); }
+.ai-vendor-select, .ai-model-select { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3); color:#fff; padding:5px 8px; border-radius:6px; font-size:12px; cursor:pointer; }
+.ai-vendor-select option, .ai-model-select option { color:var(--text); background:#fff; }
+.ai-vendor-select:focus, .ai-model-select:focus { border-color:rgba(255,255,255,.6); box-shadow:0 0 0 3px rgba(255,255,255,.15); }
+.ai-config-hint { font-size:11px; opacity:.65; margin-top:4px; display:none; }
+.ai-parse-panel.expanded .ai-config-hint { display:block; }
+#apiKeyInput { width:150px; flex:none; }
+#customEndpointInput { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3); color:#fff; padding:5px 8px; border-radius:6px; font-size:11px; min-width:220px; }
+#customEndpointInput::placeholder { color:rgba(255,255,255,.4); }
+#customModelInput { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3); color:#fff; padding:5px 8px; border-radius:6px; width:150px; font-size:12px; }
+#customModelInput::placeholder { color:rgba(255,255,255,.4); }
+.parse-preview { background:var(--card); border-radius:var(--radius); padding:16px; margin-top:12px; }
+.parse-preview h4 { font-size:14px; font-weight:600; margin-bottom:12px; color:var(--text); }
+.parse-preview-section { margin-bottom:12px; }
+.parse-preview-section h5 { font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em; }
+.parse-item { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; background:#f1f5f9; border-radius:12px; margin:2px; font-size:12px; cursor:pointer; transition:all .15s; border:1px solid transparent; }
+.parse-item:hover { border-color:var(--primary); background:var(--primary-light); }
+.parse-item.selected { background:var(--primary-light); border-color:var(--primary); color:var(--primary-dark); }
+.parse-item.selected::before { content:'✓ '; }
+
+/* Knowledge Base Table */
+.model-table { width:100%; border-collapse:collapse; font-size:13px; }
+.model-table th { background:#f8fafc; padding:10px 12px; text-align:left; font-weight:600; color:var(--text-secondary); font-size:12px; border-bottom:2px solid var(--border); }
+.model-table td { padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.model-table td[contenteditable="true"] { cursor:text; }
+.model-table td[contenteditable="true"]:hover { background:#f0f7ff; }
+.model-table td[contenteditable="true"]:focus { background:#e8f2ff; outline:2px solid var(--primary); outline-offset:-1px; }
+.model-table tr:hover td { background:#fafafa; }
+.model-table tr:hover td[contenteditable="true"] { background:#f0f7ff; }
+.model-table select { font-size:12px; padding:4px 6px; border:none; background:transparent; width:100%; cursor:pointer; }
+.model-table select:focus { border:1px solid var(--primary); border-radius:4px; }
+.kb-stats { margin-top:12px; display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--text-secondary); }
+.kb-stat { display:flex; align-items:center; gap:4px; padding:4px 10px; background:#f8fafc; border-radius:12px; }
+
+/* Workbench */
+.workbench-tip { margin-top:12px; padding:10px 14px; background:#f0f7ff; border-radius:var(--radius); font-size:12px; color:var(--text-secondary); }
+
+/* Phase cards */
+.phase-card { border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px; }
+.phase-card .ph-header { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.phase-card .ph-num { width:30px; height:30px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; }
+.phase-card .ph-title { font-weight:600; font-size:15px; }
+.phase-card .ph-agents { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.phase-card .ph-agent-tag { font-size:11px; padding:3px 8px; border-radius:12px; background:var(--primary-light); color:var(--primary-dark); }
+
+/* Buttons */
+.btn { padding:8px 16px; border-radius:var(--radius); font-weight:500; transition:all .15s; display:inline-flex; align-items:center; gap:6px; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-outline { background:transparent; border:1px solid var(--border); color:var(--text); }
+.btn-outline:hover { background:#f1f5f9; }
+.btn-danger { background:transparent; color:var(--danger); }
+.btn-danger:hover { background:#fef2f2; }
+.btn-sm { padding:6px 12px; font-size:12px; }
+.btn-lg { padding:12px 24px; font-size:15px; }
+.btn-icon { width:32px; height:32px; padding:0; display:inline-flex; align-items:center; justify-content:center; border-radius:var(--radius); }
+.btn-purple { background:#ede9fe; color:#7c3aed; }
+.btn-purple:hover { background:#ddd6fe; }
+
+/* Empty state */
+.empty-state { text-align:center; padding:40px 20px; color:var(--text-muted); }
+.empty-state .es-icon { font-size:40px; margin-bottom:12px; }
+.empty-state p { font-size:13px; }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; z-index:1000; }
+.modal { background:var(--card); border-radius:12px; box-shadow:var(--shadow-lg); width:480px; max-width:90vw; max-height:90vh; overflow-y:auto; }
+.modal-wide { width:920px; max-width:95vw; }
+.modal-header { padding:20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; background:var(--card); z-index:1; }
+.modal-header h3 { font-size:16px; }
+.modal-body { padding:20px; }
+.modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; position:sticky; bottom:0; background:var(--card); }
+
+/* Export */
+.export-option { display:flex; align-items:center; gap:12px; padding:16px; border:1px solid var(--border); border-radius:var(--radius); margin-bottom:10px; cursor:pointer; transition:all .15s; }
+.export-option:hover { border-color:var(--primary); background:var(--primary-light); }
+.export-option .eo-icon { font-size:28px; }
+.export-option .eo-info { flex:1; }
+.export-option .eo-name { font-weight:600; font-size:14px; }
+.export-option .eo-desc { font-size:12px; color:var(--text-secondary); }
+
+/* Toast */
+.toast { position:fixed; top:20px; right:20px; padding:12px 20px; border-radius:var(--radius); color:#fff; font-size:13px; font-weight:500; z-index:2000; animation:slideIn .3s ease; box-shadow:var(--shadow-lg); }
+.toast.success { background:var(--success); }
+.toast.error { background:var(--danger); }
+.toast.info { background:var(--primary); }
+@keyframes slideIn { from { transform:translateX(100%); opacity:0; } to { transform:translateX(0); opacity:1; } }
+
+/* Info box */
+.info-box { background:#f0f7ff; border-left:3px solid var(--primary); border-radius:0 var(--radius) var(--radius) 0; padding:12px 16px; font-size:12px; color:var(--text-secondary); margin-bottom:16px; }
+.info-box strong { color:var(--text); }
+
+/* Agent pill */
+.agent-pill { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; background:#ede9fe; color:#7c3aed; border-radius:12px; font-size:11px; font-weight:600; }
+
+@media (max-width:768px) {
+  .sidebar { width:200px; }
+  .main-content { padding:16px; }
+  .form-row, .form-row-3 { grid-template-columns:1fr; }
+}
+
+/* Multi-select popup */
+.multi-select-popup { position:fixed; z-index:1500; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-lg); padding:8px; max-height:240px; overflow-y:auto; min-width:180px; }
+.multi-select-popup .ms-option { display:flex; align-items:center; gap:6px; padding:6px 10px; font-size:13px; cursor:pointer; border-radius:4px; }
+.multi-select-popup .ms-option:hover { background:#f1f5f9; }
+.multi-select-popup .ms-option input { margin:0; }
+.ms-tag { display:inline-block; padding:2px 8px; margin:2px; background:var(--primary-light); color:var(--primary-dark); border-radius:10px; font-size:11px; font-weight:500; }
+
+/* Agent suggestion panel */
+.suggestion-panel { background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:#fff; border-radius:var(--radius); padding:20px; margin-bottom:16px; }
+.suggestion-panel h3 { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:15px; }
+.suggestion-panel p { font-size:13px; opacity:.9; margin-bottom:12px; }
+.suggestion-card { display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--card); border-radius:var(--radius); margin-bottom:8px; color:var(--text); border:2px solid transparent; transition:border-color .15s; }
+.suggestion-card:hover { border-color:var(--primary); }
+.suggestion-card input[type=checkbox] { margin-top:3px; flex-shrink:0; }
+.suggestion-card .sc-body { flex:1; }
+.suggestion-card .sc-name { font-weight:600; font-size:14px; color:var(--primary-dark); }
+.suggestion-card .sc-row { font-size:12px; color:var(--text-secondary); margin-top:4px; display:flex; gap:12px; flex-wrap:wrap; }
+.suggestion-card .sc-row strong { color:var(--text); }
+.suggestion-card .sc-cut { font-size:12px; color:var(--warning); margin-top:4px; }
+
+/* Field sub-table in modal */
+.field-sub-table { width:100%; border-collapse:collapse; font-size:13px; margin-top:12px; }
+.field-sub-table th { background:#f8fafc; padding:8px 10px; text-align:left; font-weight:600; color:var(--text-secondary); font-size:12px; border-bottom:2px solid var(--border); }
+.field-sub-table td { padding:6px 8px; border-bottom:1px solid var(--border); }
+.field-sub-table input, .field-sub-table select { width:100%; font-size:12px; padding:6px 8px; }
+.field-sub-table input[type=checkbox] { width:auto; }
+
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1><span class="icon">⚡</span>Agent Studio</h1>
+    <p>AI原生系统端到端交付工具</p>
+    <div class="sidebar-version">v2.0 · 知识库版</div>
+  </div>
+  <div class="sidebar-actions">
+    <button class="btn-new-project" onclick="showNewProjectModal()">+ 新建项目</button>
+  </div>
+  <div class="sidebar-list" id="projectList"></div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="main-header" id="mainHeader">
+    <h2 id="mainTitle">欢迎使用 Agent Studio</h2>
+    <span class="badge" id="mainBadge" style="display:none"></span>
+  </div>
+  <div class="main-content" id="mainContent">
+    <div class="welcome" id="welcomeView">
+      <div class="w-icon">🏗️</div>
+      <h2>从客户需求到系统交付，一站式管理</h2>
+      <p>新建项目后，通过三层结构完成AI原生系统的端到端设计：项目背景 → 知识库 → 产出物。</p>
+      <div class="v2-features">
+        <div class="v2-feat"><div class="feat-icon">📋</div><strong>项目概况</strong>上传资料，AI自动拆解入知识库</div>
+        <div class="v2-feat"><div class="feat-icon">📚</div><strong>知识库</strong>主体·事件·角色·规则·异常五表</div>
+        <div class="v2-feat"><div class="feat-icon">⚙️</div><strong>Agent设计</strong>从知识库推导，人工补充调整</div>
+        <div class="v2-feat"><div class="feat-icon">🖥️</div><strong>工作台</strong>角色×事件，设计交互方式</div>
+        <div class="v2-feat"><div class="feat-icon">📦</div><strong>一键导出</strong>实时拉取全量数据生成文档</div>
+      </div>
+    </div>
+    <div id="projectView" style="display:none">
+      <div class="tabs-wrapper">
+        <div class="tabs" id="tabNav"></div>
+      </div>
+      <div style="padding:24px;" id="tabContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- New Project Modal -->
+<div class="modal-overlay" id="newProjectModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>新建项目</h3>
+      <button class="btn-icon" onclick="hideModal('newProjectModal')" style="background:none;font-size:18px;">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>项目名称 *</label>
+        <input id="npName" placeholder="例如：某公司AI原生系统建设项目">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>客户名称</label>
+          <input id="npClient" placeholder="客户公司名称">
+        </div>
+        <div class="form-group">
+          <label>行业/领域</label>
+          <input id="npIndustry" placeholder="例如：制造业、物流、教育、零售">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="hideModal('newProjectModal')">取消</button>
+      <button class="btn btn-primary" onclick="createProject()">创建项目</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA LAYER
+// ============================================================
+const STORAGE_KEY = 'agentStudio_projects';
+const CURRENT_KEY = 'agentStudio_current';
+
+function loadProjects() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  catch(e) { return []; }
+}
+function saveProjects(projects) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+}
+function getProject(id) {
+  return loadProjects().find(p => p.id === id);
+}
+function updateProject(id, updater) {
+  const projects = loadProjects();
+  const idx = projects.findIndex(p => p.id === id);
+  if (idx === -1) return null;
+  updater(projects[idx]);
+  projects[idx].updatedAt = Date.now();
+  saveProjects(projects);
+  return projects[idx];
+}
+function deleteProject(id) {
+  saveProjects(loadProjects().filter(p => p.id !== id));
+}
+
+function createEmptyProject(name, client, industry) {
+  return {
+    id: 'p_' + Date.now(),
+    name, clientName: client || '', industry: industry || '',
+    createdAt: Date.now(), updatedAt: Date.now(),
+    // Layer 1: 项目概况
+    materials: [],
+    painPoints: [],
+    projectBackground: '',
+    // Layer 2: 知识库 (5 sub-tables)
+    subjects: [],     // [{name, mainTable, fields, subjectFields:[], stateList, lifecycle, agent}]
+    kbEvents: [],     // [{name, type, subject, trigger, permission, dataSource, ruleStability, agent}]
+    roles: [],        // [{name, responsibilities, viewSubjects, viewEvents, needsView}]
+    rules: [],        // [{name, certainty, stability, owner, changeFreq, desc}]
+    exceptions: [],   // [{name, type, urgency, agent, handler, fallback, sla}]
+    // Layer 3: 产出物
+    agents: [],       // [{name, role, subject, func, cutPoints}]
+    workbenches: [],  // [{role, event, activePassive, frequency, viewWhat, displayType, agent, notes}]
+    phases: [],
+    pricing: { mode: 'package', agents: [], discounts: [] }
+  };
+}
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  currentProjectId: null,
+  currentTab: 'overview',
+  kbSubTab: 'subjects',
+  painPointMode: null,
+  projects: []
+};
+
+function saveCurrent() {
+  if (state.currentProjectId) localStorage.setItem(CURRENT_KEY, state.currentProjectId);
+}
+function getCurrentProject() {
+  if (!state.currentProjectId) return null;
+  return getProject(state.currentProjectId);
+}
+
+// ============================================================
+// RENDER: SIDEBAR
+// ============================================================
+function renderSidebar() {
+  const projects = loadProjects();
+  state.projects = projects;
+  const el = document.getElementById('projectList');
+  if (projects.length === 0) {
+    el.innerHTML = '<div style="padding:30px 10px;text-align:center;"><p style="color:var(--text-muted);font-size:12px;">暂无项目</p></div>';
+    return;
+  }
+  el.innerHTML = projects.map(p => `
+    <div class="project-item ${p.id === state.currentProjectId ? 'active' : ''}" onclick="openProject('${p.id}')">
+      <div class="p-icon">${getIndustryIcon(p.industry)}</div>
+      <div class="p-info">
+        <div class="p-name">${esc(p.name)}</div>
+        <div class="p-meta">${esc(p.clientName || '未命名客户')} · ${fmtDate(p.updatedAt)}</div>
+      </div>
+      <button class="p-delete" onclick="event.stopPropagation();handleDeleteProject('${p.id}')" title="删除">×</button>
+    </div>
+  `).join('');
+}
+
+function getIndustryIcon(ind) {
+  const map = { '人力资源外包':'👥','物流':'📦','教育':'📚','医疗':'🏥','金融':'💰','零售':'🛒','制造':'🏭' };
+  return map[ind] || '📋';
+}
+
+// ============================================================
+// RENDER: MAIN
+// ============================================================
+function renderMain() {
+  const project = getCurrentProject();
+  const welcome = document.getElementById('welcomeView');
+  const projectView = document.getElementById('projectView');
+  const title = document.getElementById('mainTitle');
+  const badge = document.getElementById('mainBadge');
+
+  if (!project) {
+    welcome.style.display = 'flex';
+    projectView.style.display = 'none';
+    title.textContent = '欢迎使用 Agent Studio';
+    badge.style.display = 'none';
+    // Remove hdrExtra if exists
+    const extra = document.getElementById('hdrExtra');
+    if (extra) extra.remove();
+    return;
+  }
+
+  welcome.style.display = 'none';
+  projectView.style.display = 'block';
+  title.textContent = project.name;
+  badge.style.display = 'inline';
+  badge.textContent = project.clientName || '未命名客户';
+
+  renderTabs();
+  renderTabContent();
+}
+
+function renderTabs() {
+  const p = getCurrentProject();
+  const hasKBData = (p.subjects||[]).length + (p.kbEvents||[]).length + (p.roles||[]).length + (p.rules||[]).length + (p.exceptions||[]).length > 0;
+
+  const tabs = [
+    { id:'overview', badge:'①', label:'项目概况', done:(p.painPoints||[]).length > 0 || !!p.projectBackground },
+    { id:'kb', badge:'②', label:'📚 知识库', done: hasKBData },
+    { id:'agents', badge:'③', label:'Agent设计', done:(p.agents||[]).length > 0 },
+    { id:'workbench', badge:'④', label:'工作台', done:(p.workbenches||[]).length > 0 },
+    { id:'mvp', badge:'⑤', label:'MVP切片', done:(p.phases||[]).length > 0 },
+    { id:'pricing', badge:'⑥', label:'报价方案', done:(p.pricing.agents||[]).length > 0 },
+    { id:'export', badge:'↓', label:'文档导出', done:false }
+  ];
+
+  document.getElementById('tabNav').innerHTML = tabs.map(t => `
+    <div class="tab ${t.id === state.currentTab ? 'active' : ''} ${t.done ? 'done' : ''}" onclick="switchTab('${t.id}')">
+      <span class="tab-badge">${t.badge}</span>${t.label}
+    </div>
+  `).join('');
+}
+
+function switchTab(tabId) {
+  state.currentTab = tabId;
+  renderTabs();
+  renderTabContent();
+}
+
+function renderTabContent() {
+  const container = document.getElementById('tabContent');
+  switch(state.currentTab) {
+    case 'overview':  container.innerHTML = renderOverview(); initAiConfig(); break;
+    case 'kb':        container.innerHTML = renderKnowledgeBase(); break;
+    case 'agents':    container.innerHTML = renderAgentsTab(); break;
+    case 'workbench': container.innerHTML = renderWorkbenchTab(); break;
+    case 'mvp':       container.innerHTML = renderMvpTab(); break;
+    case 'pricing':   container.innerHTML = renderPricingTab(); break;
+    case 'export':    container.innerHTML = renderExportTab(); break;
+  }
+}
+
+// ============================================================
+// TAB: 项目概况 (overview)
+// ============================================================
+function renderOverview() {
+  const p = getCurrentProject();
+  let html = '';
+
+  // 项目基本信息
+  html += `<div class="card">
+    <div class="card-header">
+      <div class="card-title">📋 项目背景</div>
+    </div>
+    <div class="form-row-3">
+      <div class="form-group">
+        <label>客户名称</label>
+        <input value="${esc(p.clientName||'')}" onblur="updateProjectField('clientName',this.value)" placeholder="客户公司名称">
+      </div>
+      <div class="form-group">
+        <label>行业领域</label>
+        <input value="${esc(p.industry||'')}" onblur="updateProjectField('industry',this.value)" placeholder="如：制造业、零售、金融">
+      </div>
+      <div class="form-group">
+        <label>项目阶段</label>
+        <select onchange="updateProjectField('stage',this.value)">
+          <option value="presale" ${p.stage==='presale'?'selected':''}>售前方案</option>
+          <option value="design" ${p.stage==='design'?'selected':''}>需求设计</option>
+          <option value="delivery" ${p.stage==='delivery'?'selected':''}>交付执行</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>项目背景说明</label>
+      <textarea rows="3" placeholder="简述客户背景、当前痛点、调研情况..." onblur="updateProjectField('projectBackground',this.value)">${esc(p.projectBackground||'')}</textarea>
+    </div>
+  </div>`;
+
+  // 资料上传 + AI拆解
+  html += `<div class="card">
+    <div class="card-header">
+      <div class="card-title">📎 上传客户资料</div>
+      <span style="font-size:12px;color:var(--text-muted)">支持 PDF、DOCX、TXT</span>
+    </div>
+    <div class="upload-zone" id="uploadZone"
+         onclick="document.getElementById('fileInput').click()"
+         ondragover="event.preventDefault();this.classList.add('dragover')"
+         ondragleave="this.classList.remove('dragover')"
+         ondrop="handleFileDrop(event)">
+      <div class="uz-icon">📤</div>
+      <p>点击上传或拖拽文件到此处</p>
+      <p class="uz-hint">会议记录、流程图说明、制度文件、客户需求文档等</p>
+    </div>
+    <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md" style="display:none" onchange="handleFileSelect(event)">
+    <div class="file-list" id="fileList">${renderFileList(p)}</div>
+  </div>`;
+
+  // AI 拆解入库
+  const savedVendor = localStorage.getItem('agentStudio_vendor') || 'openai';
+  const savedModel = localStorage.getItem('agentStudio_model') || '';
+  const savedCustomEp = localStorage.getItem('agentStudio_customEndpoint') || '';
+  const savedApiKey = localStorage.getItem('agentStudio_apiKey') || '';
+  html += `<div class="ai-parse-panel">
+    <div class="ai-header" onclick="toggleAiPanel()" title="点击展开/收起详情">
+      <h3>🤖 AI 拆解入知识库</h3>
+      <span class="ai-toggle">▼</span>
+    </div>
+    <p class="ai-desc">上传资料后，AI自动提取主体、事件、角色、规则、异常。支持 OpenAI、DeepSeek、通义千问、GLM、Moonshot 及 OpenAI 兼容接口。</p>
+    <div class="ai-config-flat">
+      <select class="ai-vendor-select" id="aiVendorSelect" onchange="onVendorChange()">
+        ${renderVendorOptions(savedVendor)}
+      </select>
+      <select class="ai-model-select" id="aiModelSelect" style="${savedVendor==='custom'?'display:none':''}">${renderModelOptions(savedVendor, savedModel)}</select>
+      <input type="text" id="customModelInput" placeholder="模型名" value="${escapeHtml(savedModel)}" style="${savedVendor==='custom'?'':'display:none'}">
+      <input type="text" id="customEndpointInput" placeholder="自定义端点" value="${escapeHtml(savedCustomEp)}" style="${savedVendor==='custom'?'':'display:none'}">
+      <input type="password" id="apiKeyInput" placeholder="API Key" value="${escapeHtml(savedApiKey)}">
+      <button class="btn-ai" onclick="saveAllAiConfig()">保存</button>
+      <button class="btn-ai" id="btnAiParse" onclick="runAiParse()" ${(p.materials||[]).length===0?'disabled':''}>
+        ${(p.materials||[]).length===0?'先上传资料':'🚀 拆解'}
+      </button>
+    </div>
+    <div class="ai-config-hint" id="aiVendorHint">${getVendorHint(savedVendor)}</div>
+    <div id="aiParseResult" style="margin-top:8px;display:none"></div>
+  </div>`;
+
+  // 痛点列表
+  html += `<div class="card">
+    <div class="card-header">
+      <div class="card-title">🎯 痛点列表 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">(${(p.painPoints||[]).length})</span></div>
+      <button class="btn btn-primary btn-sm" onclick="setPainPointMode('manual');renderTabContent()">+ 手动添加</button>
+    </div>`;
+
+  if (state.painPointMode === 'manual') {
+    html += `<div style="padding:12px;background:#f8fafc;border-radius:var(--radius);margin-bottom:12px;">
+      <div class="pp-quick-add">
+        <textarea id="ppQuickDesc" placeholder="痛点描述：具体描述客户的业务痛点..."></textarea>
+        <input id="ppQuickRole" placeholder="角色（谁在干？如：运营专员）">
+        <input id="ppQuickSubject" placeholder="主体（管谁的数据？如：订单、客户）">
+        <select id="ppQuickUrgency"><option value="mid">中紧迫</option><option value="high">高紧迫</option><option value="low">低紧迫</option></select>
+        <select id="ppQuickAgent"><option value="">关联Agent（选填）</option>${getAgentOptions().map(a=>`<option value="${a}">${a}</option>`).join('')}</select>
+        <button class="btn btn-primary btn-add-pp" onclick="quickAddPainPoint()">+ 添加痛点</button>
+      </div>
+    </div>`;
+  }
+
+  html += `<div id="painPointList">${renderPainPoints(p)}</div>
+    ${(p.painPoints||[]).length === 0 ? '<div class="empty-state"><div class="es-icon">🔍</div><p>上传资料后AI自动提取，或点击右上角手动添加</p></div>' : ''}
+  </div>`;
+
+  return html;
+}
+
+function updateProjectField(field, value) {
+  const p = getCurrentProject();
+  if (!p) return;
+  updateProject(p.id, prj => { prj[field] = value; });
+  renderSidebar();
+}
+
+function setPainPointMode(mode) {
+  state.painPointMode = mode;
+}
+
+function quickAddPainPoint() {
+  const desc = document.getElementById('ppQuickDesc').value.trim();
+  if (!desc) { showToast('请输入痛点描述', 'error'); return; }
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (!prj.painPoints) prj.painPoints = [];
+    prj.painPoints.push({
+      description: desc,
+      role: document.getElementById('ppQuickRole').value.trim(),
+      subject: document.getElementById('ppQuickSubject').value.trim(),
+      urgency: document.getElementById('ppQuickUrgency').value,
+      agent: document.getElementById('ppQuickAgent').value
+    });
+  });
+  state.painPointMode = null;
+  renderTabContent();
+}
+
+function renderFileList(p) {
+  if (!p.materials || p.materials.length === 0) return '';
+  return p.materials.map((m, i) => `
+    <div class="file-item">
+      <div class="fi-icon">${m.type === 'pdf' ? '📄' : m.type === 'docx' ? '📝' : '📃'}</div>
+      <div class="fi-name">${esc(m.name)} <span class="fi-size">(${formatSize(m.size)})</span></div>
+      <button class="fi-remove" onclick="removeMaterial(${i})">×</button>
+    </div>
+  `).join('');
+}
+
+function renderPainPoints(p) {
+  if (!p.painPoints || p.painPoints.length === 0) return '';
+  return p.painPoints.map((pp, i) => `
+    <div class="pain-point-card">
+      <div class="pp-index">${i+1}</div>
+      <div class="pp-content">
+        <div class="pp-desc" contenteditable="true" onblur="updatePainPoint(${i},'description',this.textContent)">${esc(pp.description)}</div>
+        <div class="pp-rolesub">
+          ${pp.role ? `<span class="pp-badge pp-badge-role" contenteditable="true" onblur="updatePainPoint(${i},'role',this.textContent)">👤 ${esc(pp.role)}</span>` : `<span class="pp-badge pp-badge-empty" contenteditable="true" onblur="updatePainPoint(${i},'role',this.textContent)">+角色</span>`}
+          ${pp.subject ? `<span class="pp-badge pp-badge-subject" contenteditable="true" onblur="updatePainPoint(${i},'subject',this.textContent)">📦 ${esc(pp.subject)}</span>` : `<span class="pp-badge pp-badge-empty" contenteditable="true" onblur="updatePainPoint(${i},'subject',this.textContent)">+主体</span>`}
+        </div>
+        <div class="pp-meta">
+          <select onchange="updatePainPoint(${i},'agent',this.value)">
+            <option value="">选择Agent...</option>
+            ${getAgentOptions().map(a => `<option value="${a}" ${pp.agent===a?'selected':''}>${a}</option>`).join('')}
+          </select>
+          <select onchange="updatePainPoint(${i},'urgency',this.value)">
+            <option value="high" ${pp.urgency==='high'?'selected':''}>高紧迫</option>
+            <option value="mid" ${pp.urgency==='mid'?'selected':''}>中紧迫</option>
+            <option value="low" ${pp.urgency==='low'?'selected':''}>低紧迫</option>
+          </select>
+          <button class="btn btn-danger btn-sm" onclick="deletePainPoint(${i})" style="margin-left:auto">删除</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// TAB: 知识库 (kb) — 5个子表
+// ============================================================
+function renderKnowledgeBase() {
+  const p = getCurrentProject();
+  const subTabs = [
+    { id:'subjects',   label:'📦 主体' },
+    { id:'kbEvents',   label:'⚡ 事件' },
+    { id:'roles',      label:'👤 角色' },
+    { id:'rules',      label:'📐 规则' },
+    { id:'exceptions', label:'⚠️ 异常' }
+  ];
+
+  let html = `<div class="info-box">
+    <strong>知识库是整个系统设计的核心。</strong> 五张表共同描述系统的底层逻辑：谁的数据（主体）→ 发生什么（事件）→ 谁来干（角色）→ 怎么处理（规则）→ 出问题了怎么办（异常）。<br>
+    可以在此直接录入，也可以在「项目概况」上传资料让AI自动拆解后入库。
+  </div>`;
+
+  html += `<div class="sub-tabs">
+    ${subTabs.map(t => `<div class="sub-tab ${state.kbSubTab===t.id?'active':''}" onclick="switchKBTab('${t.id}')">${t.label}</div>`).join('')}
+  </div>`;
+
+  switch(state.kbSubTab) {
+    case 'subjects':   html += renderSubjectsTable(p); break;
+    case 'kbEvents':   html += renderKbEventsTable(p); break;
+    case 'roles':      html += renderRolesTable(p); break;
+    case 'rules':      html += renderRulesTable(p); break;
+    case 'exceptions': html += renderExceptionsTable(p); break;
+  }
+  return html;
+}
+
+function switchKBTab(tabId) {
+  state.kbSubTab = tabId;
+  renderTabContent();
+}
+
+// --- Subjects Table ---
+function renderSubjectsTable(p) {
+  const rows = p.subjects || [];
+  let html = `<div class="card">
+    <div class="card-header">
+      <div class="card-title">📦 主体登记 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">— 谁的数据？一个主体 = 一个 Agent 的领地</span></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="exportKbCSV('subjects')">📥 导出</button>
+        <button class="btn btn-primary btn-sm" onclick="addKbRow('subjects')">+ 添加主体</button>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">登记系统涉及的每个核心主体。主数据表=对应后端表名。点击「字段(X)」可展开编辑字段详情（字段名/类型/说明/必填）。状态列表=如待处理/进行中/已完成。生命周期=核心事件序列。</p>`;
+
+  if (rows.length === 0) {
+    html += `<div class="empty-state"><div class="es-icon">📦</div><p>还没有主体。点击"+ 添加主体"或在项目概况上传资料让AI自动提取。</p></div></div>`;
+    return html;
+  }
+
+  html += `<div style="overflow-x:auto;"><table class="model-table" style="min-width:900px;">
+    <thead><tr>
+      <th style="width:14%">主体名称</th>
+      <th style="width:14%">主数据表</th>
+      <th style="width:14%">字段详情</th>
+      <th style="width:18%">状态列表</th>
+      <th style="width:16%">生命周期</th>
+      <th style="width:10%">归属Agent</th>
+      <th style="width:50px">操作</th>
+    </tr></thead><tbody>`;
+
+  rows.forEach((r, i) => {
+    const fieldCount = (r.subjectFields || []).length;
+    html += `<tr>
+      <td contenteditable="true" onblur="updateKbRow('subjects',${i},'name',this.textContent)" style="font-weight:600;">${esc(r.name||'')}</td>
+      <td contenteditable="true" onblur="updateKbRow('subjects',${i},'mainTable',this.textContent)">${esc(r.mainTable||'')}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="openFieldsModal(${i})" style="font-size:11px;padding:4px 10px;white-space:nowrap;">
+          📋 ${fieldCount > 0 ? fieldCount+'个字段' : '添加字段'}
+        </button>
+        ${r.fields && !r.subjectFields.length ? `<div style="font-size:10px;color:var(--text-muted);margin-top:2px;">旧数据: ${esc(r.fields)}</div>` : ''}
+      </td>
+      <td contenteditable="true" onblur="updateKbRow('subjects',${i},'stateList',this.textContent)" style="font-size:12px;">${esc(r.stateList||'')}</td>
+      <td contenteditable="true" onblur="updateKbRow('subjects',${i},'lifecycle',this.textContent)" style="font-size:12px;">${esc(r.lifecycle||'')}</td>
+      <td><select onchange="updateKbRow('subjects',${i},'agent',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        ${getAgentOptions().map(a=>`<option value="${a}" ${r.agent===a?'selected':''}>${a}</option>`).join('')}
+      </select></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteKbRow('subjects',${i})" style="font-size:11px;padding:2px 6px;">×</button></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  html += renderKbStats('subjects', rows);
+  html += `</div>`;
+  return html;
+}
+
+// --- KbEvents Table ---
+function renderKbEventsTable(p) {
+  const rows = p.kbEvents || [];
+  let html = `<div class="card">
+    <div class="card-header">
+      <div class="card-title">⚡ 事件登记 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">— 发生什么？确定Agent工作内容</span></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="exportKbCSV('kbEvents')">📥 导出</button>
+        <button class="btn btn-primary btn-sm" onclick="addKbRow('kbEvents')">+ 添加事件</button>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">事件类型：生命周期（创建/审核/完结）/ 属性变更（调价/调库存）/ 批量处理（月度汇总/批量导入）/ 外部事件（第三方回调/政策变更）。数据来源填写获取方式。规则稳定性决定是否需要引入外部知识Agent。</p>`;
+
+  if (rows.length === 0) {
+    html += `<div class="empty-state"><div class="es-icon">⚡</div><p>还没有事件。</p></div></div>`;
+    return html;
+  }
+
+  html += `<div style="overflow-x:auto;"><table class="model-table" style="min-width:1000px;">
+    <thead><tr>
+      <th style="width:16%">事件名称</th>
+      <th style="width:10%">事件类型</th>
+      <th style="width:12%">所属主体</th>
+      <th style="width:14%">触发条件</th>
+      <th style="width:10%">操作权限</th>
+      <th style="width:14%">数据来源</th>
+      <th style="width:10%">规则稳定性</th>
+      <th style="width:10%">处理Agent</th>
+      <th style="width:50px">操作</th>
+    </tr></thead><tbody>`;
+
+  rows.forEach((r, i) => {
+    html += `<tr>
+      <td style="font-weight:600;" contenteditable="true" onblur="updateKbRow('kbEvents',${i},'name',this.textContent)">${esc(r.name||'')}</td>
+      <td><select onchange="updateKbRow('kbEvents',${i},'type',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="生命周期" ${r.type==='生命周期'?'selected':''}>生命周期</option>
+        <option value="属性变更" ${r.type==='属性变更'?'selected':''}>属性变更</option>
+        <option value="批量处理" ${r.type==='批量处理'?'selected':''}>批量处理</option>
+        <option value="外部事件" ${r.type==='外部事件'?'selected':''}>外部事件</option>
+      </select></td>
+      <td><select onchange="updateKbRow('kbEvents',${i},'subject',this.value)" style="font-size:12px;">
+        <option value="">-- 选择主体 --</option>
+        ${getSubjectOptions().map(s=>`<option value="${s}" ${r.subject===s?'selected':''}>${s}</option>`).join('')}
+      </select></td>
+      <td contenteditable="true" onblur="updateKbRow('kbEvents',${i},'trigger',this.textContent)" style="font-size:12px;">${esc(r.trigger||'')}</td>
+      <td contenteditable="true" onblur="updateKbRow('kbEvents',${i},'permission',this.textContent)" style="font-size:12px;">${esc(r.permission||'')}</td>
+      <td><select onchange="updateKbRow('kbEvents',${i},'dataSource',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="手动填写" ${r.dataSource==='手动填写'?'selected':''}>手动填写</option>
+        <option value="单选/多选" ${r.dataSource==='单选/多选'?'selected':''}>单选/多选</option>
+        <option value="来自表单" ${r.dataSource==='来自表单'?'selected':''}>来自表单</option>
+        <option value="来自外部系统" ${r.dataSource==='来自外部系统'?'selected':''}>来自外部系统</option>
+        <option value="系统计算" ${r.dataSource==='系统计算'?'selected':''}>系统计算</option>
+      </select></td>
+      <td><select onchange="updateKbRow('kbEvents',${i},'ruleStability',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="固定法规" ${r.ruleStability==='固定法规'?'selected':''}>固定法规</option>
+        <option value="可配置" ${r.ruleStability==='可配置'?'selected':''}>可配置</option>
+        <option value="动态政策" ${r.ruleStability==='动态政策'?'selected':''}>动态政策</option>
+      </select></td>
+      <td><select onchange="updateKbRow('kbEvents',${i},'agent',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        ${getAgentOptions().map(a=>`<option value="${a}" ${r.agent===a?'selected':''}>${a}</option>`).join('')}
+      </select></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteKbRow('kbEvents',${i})" style="font-size:11px;padding:2px 6px;">×</button></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  html += renderKbStats('kbEvents', rows);
+  html += `</div>`;
+  return html;
+}
+
+// --- Roles Table ---
+function renderRolesTable(p) {
+  const rows = p.roles || [];
+  let html = `<div class="card">
+    <div class="card-header">
+      <div class="card-title">👤 角色登记 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">— 谁来干？确定工作台设计的角色视角</span></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="exportKbCSV('roles')">📥 导出</button>
+        <button class="btn btn-primary btn-sm" onclick="addKbRow('roles')">+ 添加角色</button>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">角色是对话层的人，不同于Agent（设计层的系统）。登记角色后可在工作台Tab进一步细化每个角色的界面需求。</p>`;
+
+  if (rows.length === 0) {
+    html += `<div class="empty-state"><div class="es-icon">👤</div><p>还没有角色。</p></div></div>`;
+    return html;
+  }
+
+  html += `<div style="overflow-x:auto;"><table class="model-table" style="min-width:800px;">
+    <thead><tr>
+      <th style="width:14%">角色名称</th>
+      <th style="width:22%">职责描述</th>
+      <th style="width:16%">管哪些主体</th>
+      <th style="width:20%">参与哪些事件</th>
+      <th style="width:20%">需要哪些视图</th>
+      <th style="width:50px">操作</th>
+    </tr></thead><tbody>`;
+
+  rows.forEach((r, i) => {
+    const subjects = (r.viewSubjects||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const events = (r.viewEvents||'').split(',').map(s=>s.trim()).filter(Boolean);
+    html += `<tr>
+      <td contenteditable="true" onblur="updateKbRow('roles',${i},'name',this.textContent)" style="font-weight:600;">${esc(r.name||'')}</td>
+      <td contenteditable="true" onblur="updateKbRow('roles',${i},'responsibilities',this.textContent)" style="font-size:12px;">${esc(r.responsibilities||'')}</td>
+      <td id="role-cell-${i}-viewSubjects" onclick="toggleMultiSelect(event,${i},'viewSubjects')" style="cursor:pointer;min-width:120px;" title="点击选择主体">
+        ${renderMultiSelectTags(subjects)}
+      </td>
+      <td id="role-cell-${i}-viewEvents" onclick="toggleMultiSelect(event,${i},'viewEvents')" style="cursor:pointer;min-width:120px;" title="点击选择事件">
+        ${renderMultiSelectTags(events)}
+      </td>
+      <td contenteditable="true" onblur="updateKbRow('roles',${i},'needsView',this.textContent)" style="font-size:12px;">${esc(r.needsView||'')}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteKbRow('roles',${i})" style="font-size:11px;padding:2px 6px;">×</button></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  html += renderKbStats('roles', rows);
+  html += `</div>`;
+  return html;
+}
+
+// --- Rules Table ---
+function renderRulesTable(p) {
+  const rows = p.rules || [];
+  let html = `<div class="card">
+    <div class="card-header">
+      <div class="card-title">📐 规则登记 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">— 怎么处理？确定Agent自动化能力</span></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="exportKbCSV('rules')">📥 导出</button>
+        <button class="btn btn-primary btn-sm" onclick="addKbRow('rules')">+ 添加规则</button>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">确定性：确定=可自动执行，半确定=Agent建议+人工确认，不确定=人工处理。稳定性决定是否需要动态配置。</p>`;
+
+  if (rows.length === 0) {
+    html += `<div class="empty-state"><div class="es-icon">📐</div><p>还没有规则。</p></div></div>`;
+    return html;
+  }
+
+  html += `<div style="overflow-x:auto;"><table class="model-table" style="min-width:900px;">
+    <thead><tr>
+      <th style="width:18%">规则名称</th>
+      <th style="width:10%">确定性</th>
+      <th style="width:12%">稳定性</th>
+      <th style="width:12%">归属方</th>
+      <th style="width:10%">变化频率</th>
+      <th style="width:30%">规则描述</th>
+      <th style="width:50px">操作</th>
+    </tr></thead><tbody>`;
+
+  rows.forEach((r, i) => {
+    html += `<tr>
+      <td contenteditable="true" onblur="updateKbRow('rules',${i},'name',this.textContent)" style="font-weight:600;">${esc(r.name||'')}</td>
+      <td><select onchange="updateKbRow('rules',${i},'certainty',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="确定" ${r.certainty==='确定'?'selected':''}>确定</option>
+        <option value="半确定" ${r.certainty==='半确定'?'selected':''}>半确定</option>
+        <option value="不确定" ${r.certainty==='不确定'?'selected':''}>不确定</option>
+      </select></td>
+      <td><select onchange="updateKbRow('rules',${i},'stability',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="固定法规" ${r.stability==='固定法规'?'selected':''}>固定法规</option>
+        <option value="可配置" ${r.stability==='可配置'?'selected':''}>可配置</option>
+        <option value="动态政策" ${r.stability==='动态政策'?'selected':''}>动态政策</option>
+      </select></td>
+      <td contenteditable="true" onblur="updateKbRow('rules',${i},'owner',this.textContent)">${esc(r.owner||'')}</td>
+      <td><select onchange="updateKbRow('rules',${i},'changeFreq',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="年" ${r.changeFreq==='年'?'selected':''}>年</option>
+        <option value="季" ${r.changeFreq==='季'?'selected':''}>季</option>
+        <option value="月" ${r.changeFreq==='月'?'selected':''}>月</option>
+        <option value="按项目" ${r.changeFreq==='按项目'?'selected':''}>按项目</option>
+      </select></td>
+      <td contenteditable="true" onblur="updateKbRow('rules',${i},'desc',this.textContent)" style="font-size:12px;">${esc(r.desc||'')}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteKbRow('rules',${i})" style="font-size:11px;padding:2px 6px;">×</button></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  html += renderKbStats('rules', rows);
+  html += `</div>`;
+  return html;
+}
+
+// --- Exceptions Table ---
+function renderExceptionsTable(p) {
+  const rows = p.exceptions || [];
+  let html = `<div class="card">
+    <div class="card-header">
+      <div class="card-title">⚠️ 异常登记 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">— 出问题了怎么办？人机协作的核心</span></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="exportKbCSV('exceptions')">📥 导出</button>
+        <button class="btn btn-primary btn-sm" onclick="addKbRow('exceptions')">+ 添加异常</button>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">异常 ≠ Bug。异常是需要人参与判断的场景。紧迫度决定Agent推送方式：高=阻塞流程；中=日报提醒；低=周报汇总。SLA=最晚处理时限。</p>`;
+
+  if (rows.length === 0) {
+    html += `<div class="empty-state"><div class="es-icon">⚠️</div><p>还没有异常。</p></div></div>`;
+    return html;
+  }
+
+  html += `<div style="overflow-x:auto;"><table class="model-table" style="min-width:1000px;">
+    <thead><tr>
+      <th style="width:16%">异常名称</th>
+      <th style="width:10%">类型</th>
+      <th style="width:8%">紧迫度</th>
+      <th style="width:10%">触发Agent</th>
+      <th style="width:12%">处理方式</th>
+      <th style="width:14%">兜底责任人</th>
+      <th style="width:8%">SLA时限</th>
+      <th style="width:16%">备注描述</th>
+      <th style="width:50px">操作</th>
+    </tr></thead><tbody>`;
+
+  rows.forEach((r, i) => {
+    html += `<tr>
+      <td contenteditable="true" onblur="updateKbRow('exceptions',${i},'name',this.textContent)" style="font-weight:600;">${esc(r.name||'')}</td>
+      <td contenteditable="true" onblur="updateKbRow('exceptions',${i},'type',this.textContent)">${esc(r.type||'')}</td>
+      <td><select onchange="updateKbRow('exceptions',${i},'urgency',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="高" ${r.urgency==='高'?'selected':''}>高</option>
+        <option value="中" ${r.urgency==='中'?'selected':''}>中</option>
+        <option value="低" ${r.urgency==='低'?'selected':''}>低</option>
+      </select></td>
+      <td><select onchange="updateKbRow('exceptions',${i},'agent',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        ${getAgentOptions().map(a=>`<option value="${a}" ${r.agent===a?'selected':''}>${a}</option>`).join('')}
+      </select></td>
+      <td><select onchange="updateKbRow('exceptions',${i},'handler',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="人工确认" ${r.handler==='人工确认'?'selected':''}>人工确认</option>
+        <option value="Agent建议" ${r.handler==='Agent建议'?'selected':''}>Agent建议</option>
+        <option value="自动处理" ${r.handler==='自动处理'?'selected':''}>自动处理</option>
+        <option value="升级上报" ${r.handler==='升级上报'?'selected':''}>升级上报</option>
+      </select></td>
+      <td contenteditable="true" onblur="updateKbRow('exceptions',${i},'fallback',this.textContent)">${esc(r.fallback||'')}</td>
+      <td contenteditable="true" onblur="updateKbRow('exceptions',${i},'sla',this.textContent)">${esc(r.sla||'')}</td>
+      <td contenteditable="true" onblur="updateKbRow('exceptions',${i},'desc',this.textContent)" style="font-size:12px;">${esc(r.desc||'')}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteKbRow('exceptions',${i})" style="font-size:11px;padding:2px 6px;">×</button></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  html += renderKbStats('exceptions', rows);
+  html += `</div>`;
+  return html;
+}
+
+function renderKbStats(key, rows) {
+  return `<div class="kb-stats" style="margin-top:10px;">
+    <span class="kb-stat">📝 ${rows.length} 条记录</span>
+    <span class="kb-stat" style="color:var(--success);">✓ 可随时增补</span>
+  </div>`;
+}
+
+// ============================================================
+// 字段子表模态（主体字段详情编辑）
+// ============================================================
+function openFieldsModal(subjectIdx) {
+  const p = getCurrentProject();
+  if (!p || !p.subjects[subjectIdx]) return;
+  const s = p.subjects[subjectIdx];
+
+  // Remove existing field modal
+  const existing = document.getElementById('fieldModal');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'fieldModal';
+
+  const fields = s.subjectFields || [];
+  overlay.innerHTML = `<div class="modal modal-wide">
+    <div class="modal-header">
+      <h3>📋 ${esc(s.name||'未命名主体')} — 字段详情</h3>
+      <button class="btn btn-sm btn-outline" onclick="document.getElementById('fieldModal').remove()">✕ 关闭</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">定义每个字段的名称、类型、说明和是否必填。这些信息将用于生成需求规格说明书中的数据表定义。</p>
+      <table class="field-sub-table">
+        <thead><tr>
+          <th style="width:22%">字段名</th>
+          <th style="width:14%">类型</th>
+          <th style="width:38%">说明</th>
+          <th style="width:10%">必填</th>
+          <th style="width:60px">操作</th>
+        </tr></thead>
+        <tbody id="fieldSubTable">${renderFieldRows(subjectIdx)}</tbody>
+      </table>
+      <button class="btn btn-outline btn-sm" onclick="addField(${subjectIdx})" style="margin-top:8px;">+ 添加字段</button>
+      <div class="kb-stats"><span class="kb-stat">📝 ${fields.length} 个字段</span></div>
+    </div>
+  </div>`;
+
+  document.body.appendChild(overlay);
+}
+
+function renderFieldRows(subjectIdx) {
+  const p = getCurrentProject();
+  const fields = (p.subjects[subjectIdx] && p.subjects[subjectIdx].subjectFields) || [];
+  if (fields.length === 0) return '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:16px;">暂无字段，点击"+ 添加字段"</td></tr>';
+
+  const types = ['TEXT','INTEGER','DECIMAL','DATE','DATETIME','BOOLEAN','JSONB','UUID','ENUM','FILE'];
+  return fields.map((f, fi) => `<tr>
+    <td><input value="${esc(f.name||'')}" onchange="updateField(${subjectIdx},${fi},'name',this.value)" placeholder="字段名"></td>
+    <td><select onchange="updateField(${subjectIdx},${fi},'type',this.value)">
+      <option value="">--</option>
+      ${types.map(t=>`<option value="${t}" ${f.type===t?'selected':''}>${t}</option>`).join('')}
+    </select></td>
+    <td><input value="${esc(f.desc||'')}" onchange="updateField(${subjectIdx},${fi},'desc',this.value)" placeholder="字段说明"></td>
+    <td style="text-align:center;"><input type="checkbox" ${f.required?'checked':''} onchange="updateField(${subjectIdx},${fi},'required',this.checked)" style="width:auto;"></td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteField(${subjectIdx},${fi})" style="font-size:11px;padding:2px 6px;">×</button></td>
+  </tr>`).join('');
+}
+
+function addField(subjectIdx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (!prj.subjects[subjectIdx].subjectFields) prj.subjects[subjectIdx].subjectFields = [];
+    prj.subjects[subjectIdx].subjectFields.push({ name:'', type:'TEXT', desc:'', required:false });
+  });
+  // Refresh modal body
+  const tbody = document.getElementById('fieldSubTable');
+  if (tbody) tbody.innerHTML = renderFieldRows(subjectIdx);
+  // Also refresh the button text in the main table
+  renderTabContent();
+}
+
+function updateField(subjectIdx, fieldIdx, prop, value) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (prj.subjects[subjectIdx] && prj.subjects[subjectIdx].subjectFields && prj.subjects[subjectIdx].subjectFields[fieldIdx]) {
+      prj.subjects[subjectIdx].subjectFields[fieldIdx][prop] = value;
+    }
+  });
+  // After updating, re-render main tab so the field count button updates
+  if (prop === 'name' || prop === 'type') {
+    setTimeout(() => renderTabContent(), 100);
+  }
+}
+
+function deleteField(subjectIdx, fieldIdx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (prj.subjects[subjectIdx] && prj.subjects[subjectIdx].subjectFields) {
+      prj.subjects[subjectIdx].subjectFields.splice(fieldIdx, 1);
+    }
+  });
+  const tbody = document.getElementById('fieldSubTable');
+  if (tbody) tbody.innerHTML = renderFieldRows(subjectIdx);
+  renderTabContent();
+}
+
+// KB CRUD
+function addKbRow(table) {
+  const defaults = {
+    subjects: { name:'', mainTable:'', fields:'', subjectFields:[], stateList:'', lifecycle:'', agent:'' },
+    kbEvents: { name:'', type:'', subject:'', trigger:'', permission:'', dataSource:'', ruleStability:'', agent:'' },
+    roles:    { name:'', responsibilities:'', viewSubjects:'', viewEvents:'', needsView:'' },
+    rules:    { name:'', certainty:'', stability:'', owner:'', changeFreq:'', desc:'' },
+    exceptions:{ name:'', type:'', urgency:'', agent:'', handler:'', fallback:'', sla:'', desc:'' }
+  };
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (!prj[table]) prj[table] = [];
+    prj[table].push({ ...defaults[table] });
+  });
+  renderTabContent();
+}
+
+function updateKbRow(table, idx, field, value) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (prj[table] && prj[table][idx]) prj[table][idx][field] = value.trim ? value.trim() : value;
+  });
+}
+
+function deleteKbRow(table, idx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { if (prj[table]) prj[table].splice(idx, 1); });
+  renderTabContent();
+}
+
+function exportKbCSV(table) {
+  const p = getCurrentProject();
+  const rows = p[table] || [];
+  if (rows.length === 0) { showToast('无数据可导出', 'error'); return; }
+  const headerMap = {
+    subjects:   { name:'主体名称', mainTable:'主数据表', fields:'字段清单', stateList:'状态列表', lifecycle:'生命周期', agent:'归属Agent' },
+    kbEvents:   { name:'事件名称', type:'事件类型', subject:'所属主体', trigger:'触发条件', permission:'操作权限', dataSource:'数据来源', ruleStability:'规则稳定性', agent:'处理Agent' },
+    roles:      { name:'角色名称', responsibilities:'职责描述', viewSubjects:'管哪些主体', viewEvents:'参与哪些事件', needsView:'需要哪些视图' },
+    rules:      { name:'规则名称', certainty:'确定性', stability:'稳定性', owner:'归属方', changeFreq:'变化频率', desc:'规则描述' },
+    exceptions: { name:'异常名称', type:'类型', urgency:'紧迫度', agent:'触发Agent', handler:'处理方式', fallback:'兜底责任人', sla:'SLA时限', desc:'备注' }
+  };
+  const hm = headerMap[table];
+  const keys = Object.keys(hm);
+  let csv = '\uFEFF' + keys.map(k => hm[k]).join(',') + '\n';
+  rows.forEach(r => {
+    let row = { ...r };
+    // Serialize subjectFields for CSV
+    if (table === 'subjects' && r.subjectFields && r.subjectFields.length > 0) {
+      row.fields = r.subjectFields.map(f => `${f.name||''}(${f.type||'TEXT'})${f.required?'*':''}${f.desc?'-'+f.desc:''}`).join('; ');
+    }
+    csv += keys.map(k => '"' + (row[k]||'').replace(/"/g,'""') + '"').join(',') + '\n';
+  });
+  const tableNames = { subjects:'主体', kbEvents:'事件', roles:'角色', rules:'规则', exceptions:'异常' };
+  downloadFile(`${p.name}_知识库_${tableNames[table]}.csv`, csv);
+  showToast('CSV已导出', 'success');
+}
+
+// ============================================================
+// Agent 智能建议引擎
+// ============================================================
+let agentSuggestions = []; // global cache for current suggestions
+
+function generateAgentSuggestions() {
+  const p = getCurrentProject();
+  agentSuggestions = [];
+  const existingNames = (p.agents || []).map(a => a.name);
+
+  // For each subject without an agent assignment, suggest an agent
+  (p.subjects || []).forEach(s => {
+    if (!s.name) return;
+    const agentName = s.name + 'Agent';
+    if (existingNames.includes(agentName)) return; // already exists
+
+    // Collect related events for this subject
+    const relatedEvents = (p.kbEvents || []).filter(e => e.subject === s.name).map(e => e.name);
+    // Collect related exceptions for this subject's agent
+    const relatedExceptions = (p.exceptions || []).filter(ex => ex.agent && ex.agent.includes(s.name));
+
+    const func = relatedEvents.length > 0
+      ? `处理${relatedEvents.join('、')}等事件`
+      : `管理${s.name}全生命周期：${s.lifecycle || '待定义'}`;
+
+    const cutPoints = relatedExceptions.filter(ex => ex.urgency === '高').length > 0
+      ? relatedExceptions.filter(ex => ex.urgency === '高').map(ex => ex.name).join('、') + '需人工确认'
+      : '待定义';
+
+    agentSuggestions.push({
+      name: agentName,
+      role: s.name + '数据管家',
+      subject: s.name,
+      func: func,
+      cutPoints: cutPoints,
+      source: '主体推导'
+    });
+  });
+
+  // Also check events that have agent set but no corresponding subject
+  (p.kbEvents || []).forEach(e => {
+    if (!e.subject || !e.agent) return;
+    if (existingNames.includes(e.agent)) return;
+    if (agentSuggestions.find(s => s.name === e.agent)) return;
+
+    const relatedEvents = (p.kbEvents || []).filter(ev => ev.agent === e.agent).map(ev => ev.name);
+    agentSuggestions.push({
+      name: e.agent,
+      role: e.subject + '处理器',
+      subject: e.subject,
+      func: `处理${relatedEvents.join('、')}`,
+      cutPoints: '待定义',
+      source: '事件推导'
+    });
+  });
+
+  return agentSuggestions;
+}
+
+function renderSuggestionPanel() {
+  const suggestions = generateAgentSuggestions();
+  if (suggestions.length === 0) {
+    return `<div class="card"><div class="empty-state"><div class="es-icon">✅</div><p>所有主体都已有对应的Agent，无需建议。你可以在下方手动调整或新增。</p></div></div>`;
+  }
+
+  let html = `<div class="suggestion-panel">
+    <h3>🤖 AI 智能建议 <span style="font-size:12px;opacity:.8;">(${suggestions.length}个候选Agent)</span></h3>
+    <p>基于知识库中的主体、事件、异常数据自动推导。勾选需要的建议，点击导入按钮即可写入Agent清单。导入后你可以在Agent表中进一步修改。</p>`;
+
+  suggestions.forEach((sg, i) => {
+    html += `<div class="suggestion-card">
+      <input type="checkbox" id="sg-${i}" checked onchange="this.closest('.suggestion-card').style.opacity=this.checked?'1':'.5'">
+      <div class="sc-body">
+        <div class="sc-name">${esc(sg.name)}</div>
+        <div class="sc-row"><strong>角色：</strong>${esc(sg.role)} &nbsp;|&nbsp; <strong>主体：</strong>${esc(sg.subject)}</div>
+        <div class="sc-row"><strong>作用：</strong>${esc(sg.func)}</div>
+        <div class="sc-cut"><strong>⚠ 人工切口：</strong>${esc(sg.cutPoints)}</div>
+      </div>
+      <span style="font-size:10px;color:var(--text-muted);">${esc(sg.source)}</span>
+    </div>`;
+  });
+
+  html += `<button class="btn btn-primary" onclick="importSelectedSuggestions()" style="margin-top:12px;">✓ 导入选中建议 (${suggestions.length}个)</button>
+  </div>`;
+  return html;
+}
+
+function importSelectedSuggestions() {
+  if (agentSuggestions.length === 0) return;
+  const p = getCurrentProject();
+  const selected = [];
+  agentSuggestions.forEach((sg, i) => {
+    const cb = document.getElementById('sg-' + i);
+    if (cb && cb.checked) selected.push(sg);
+  });
+  if (selected.length === 0) { showToast('请至少勾选一个建议', 'error'); return; }
+
+  updateProject(p.id, prj => {
+    if (!prj.agents) prj.agents = [];
+    selected.forEach(sg => { prj.agents.push({ name: sg.name, role: sg.role, subject: sg.subject, func: sg.func, cutPoints: sg.cutPoints }); });
+  });
+  agentSuggestions = [];
+  renderTabContent(); renderSidebar();
+  showToast(`已导入 ${selected.length} 个Agent`, 'success');
+}
+
+// Toggle suggestion panel in Agent tab
+function toggleSuggestions() {
+  const panel = document.getElementById('suggestionPanel');
+  if (!panel) return;
+  if (panel.innerHTML) { panel.innerHTML = ''; return; }
+  panel.innerHTML = renderSuggestionPanel();
+}
+
+// ============================================================
+// TAB: Agent 设计
+// ============================================================
+function renderAgentsTab() {
+  const p = getCurrentProject();
+  const agents = p.agents || [];
+
+  let html = `<div class="info-box">
+    <strong>Agent设计</strong>从知识库推导而来：一个主体对应一个Agent。点击「🤖 智能建议」让系统分析知识库自动推荐Agent，你只需确认和微调。<br>
+    人工切口 = 异常时需要人拍板的决策点（决策卡片机制），来自知识库异常层的高紧迫异常。
+  </div>`;
+
+  // Suggestion panel (collapsible)
+  html += `<div id="suggestionPanel"></div>`;
+
+  html += `<div class="card">
+    <div class="card-header">
+      <div class="card-title">⚙️ Agent清单 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">(${agents.length}个)</span></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-purple btn-sm" onclick="toggleSuggestions()">🤖 智能建议</button>
+        <button class="btn btn-outline btn-sm" onclick="exportAgentCSV()">📥 导出CSV</button>
+        <button class="btn btn-primary btn-sm" onclick="addAgent()">+ 添加Agent</button>
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">一个Agent = 一个主体。填写五元组：名称→角色→主体→作用→人工切口。表格内容可直接点击编辑。</p>`;
+
+  if (agents.length === 0) {
+    html += `<div class="empty-state"><div class="es-icon">⚙️</div><p>还没有Agent。点击"+ 添加Agent"，或先在知识库主体表中登记主体后再来此推导。</p></div></div>`;
+    return html;
+  }
+
+  html += `<div style="overflow-x:auto;"><table class="model-table" style="min-width:800px;">
+    <thead><tr>
+      <th style="width:14%">名称</th>
+      <th style="width:14%">角色</th>
+      <th style="width:14%">主体</th>
+      <th style="width:24%">作用</th>
+      <th style="width:24%">人工切口</th>
+      <th style="width:50px">操作</th>
+    </tr></thead><tbody>`;
+
+  agents.forEach((a, i) => {
+    html += `<tr>
+      <td contenteditable="true" onblur="updateAgent(${i},'name',this.textContent)" style="font-weight:600;">${esc(a.name||'')}</td>
+      <td contenteditable="true" onblur="updateAgent(${i},'role',this.textContent)">${esc(a.role||'')}</td>
+      <td contenteditable="true" onblur="updateAgent(${i},'subject',this.textContent)">${esc(a.subject||'')}</td>
+      <td contenteditable="true" onblur="updateAgent(${i},'func',this.textContent)" style="font-size:12px;">${esc(a.func||'')}</td>
+      <td contenteditable="true" onblur="updateAgent(${i},'cutPoints',this.textContent)" style="font-size:12px;color:var(--warning);">${esc(a.cutPoints||'')}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteAgent(${i})" style="font-size:11px;padding:2px 6px;">×</button></td>
+    </tr>`;
+  });
+  html += `</tbody></table></div>`;
+  html += `<div class="kb-stats"><span class="kb-stat">⚙️ ${agents.length}个Agent</span></div></div>`;
+
+  // Quick add
+  html += `<div class="card">
+    <div class="card-title" style="margin-bottom:12px;">快速添加 Agent</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr 1.5fr auto;gap:8px;align-items:flex-end;">
+      <div><label style="font-size:11px;color:var(--text-muted);">名称</label><input id="newAgentName" placeholder="如：OrderAgent" style="width:100%;font-size:12px;padding:6px 8px;"></div>
+      <div><label style="font-size:11px;color:var(--text-muted);">角色</label><input id="newAgentRole" placeholder="如：订单数据管家" style="width:100%;font-size:12px;padding:6px 8px;"></div>
+      <div><label style="font-size:11px;color:var(--text-muted);">主体</label><input id="newAgentSubject" placeholder="如：订单(Order)" style="width:100%;font-size:12px;padding:6px 8px;"></div>
+      <div><label style="font-size:11px;color:var(--text-muted);">作用</label><input id="newAgentFunc" placeholder="做什么、产出什么" style="width:100%;font-size:12px;padding:6px 8px;"></div>
+      <div><label style="font-size:11px;color:var(--text-muted);">人工切口</label><input id="newAgentCut" placeholder="人在哪里做决策？" style="width:100%;font-size:12px;padding:6px 8px;"></div>
+      <button class="btn btn-primary btn-sm" onclick="addAgent()" style="white-space:nowrap;">+ 添加</button>
+    </div>
+  </div>`;
+
+  return html;
+}
+
+function addAgent(fromBtn) {
+  const p = getCurrentProject();
+  const nameEl = document.getElementById('newAgentName');
+  if (nameEl) {
+    const name = nameEl.value.trim();
+    if (!name) { showToast('请输入Agent名称', 'error'); return; }
+    const agent = {
+      name,
+      role: (document.getElementById('newAgentRole')||{}).value||'',
+      subject: (document.getElementById('newAgentSubject')||{}).value||'',
+      func: (document.getElementById('newAgentFunc')||{}).value||'',
+      cutPoints: (document.getElementById('newAgentCut')||{}).value||''
+    };
+    updateProject(p.id, prj => { if (!prj.agents) prj.agents=[]; prj.agents.push(agent); });
+    renderTabContent(); renderSidebar();
+  } else {
+    // Called from + button at top, add empty row
+    updateProject(p.id, prj => { if (!prj.agents) prj.agents=[]; prj.agents.push({name:'新Agent',role:'',subject:'',func:'',cutPoints:''}); });
+    renderTabContent(); renderSidebar();
+  }
+}
+
+function updateAgent(idx, field, value) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { if (prj.agents && prj.agents[idx]) prj.agents[idx][field] = value.trim ? value.trim() : value; });
+  renderSidebar();
+}
+
+function deleteAgent(idx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { prj.agents.splice(idx, 1); });
+  renderTabContent(); renderSidebar();
+}
+
+function exportAgentCSV() {
+  const p = getCurrentProject();
+  const agents = p.agents || [];
+  if (agents.length === 0) { showToast('无数据可导出', 'error'); return; }
+  let csv = '\uFEFF名称,角色,主体,作用,人工切口\n';
+  agents.forEach(a => {
+    csv += [a.name,a.role,a.subject,a.func,a.cutPoints].map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',') + '\n';
+  });
+  downloadFile(`${p.name}_Agent清单.csv`, csv);
+  showToast('CSV已导出', 'success');
+}
+
+// ============================================================
+// TAB: 工作台设计
+// ============================================================
+function renderWorkbenchTab() {
+  const p = getCurrentProject();
+  const rows = p.workbenches || [];
+
+  let html = `<div class="info-box">
+    <strong>工作台设计</strong>以角色为视角，登记每个角色在不同事件下的界面需求。<br>
+    💡 设计提示：<strong>主动+频发</strong>=快捷操作；<strong>被动+频发</strong>=待办列表；<strong>主动+偶发</strong>=设置页；<strong>被动+偶发</strong>=异常提醒
+  </div>`;
+
+  html += `<div class="card">
+    <div class="card-header">
+      <div class="card-title">🖥️ 工作台登记表 <span style="font-size:12px;font-weight:400;color:var(--text-muted)">— 角色×事件</span></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="exportWorkbenchCSV()">📥 导出CSV</button>
+        <button class="btn btn-primary btn-sm" onclick="addWorkbench()">+ 添加行</button>
+      </div>
+    </div>`;
+
+  if (rows.length === 0) {
+    html += `<div class="empty-state"><div class="es-icon">🖥️</div><p>点击"+ 添加行"开始登记。先在知识库角色表录入角色，再来此设计每个角色的工作台视图。</p></div></div>`;
+    return html;
+  }
+
+  html += `<div style="overflow-x:auto;">
+    <table class="model-table" style="min-width:1100px;">
+      <thead><tr>
+        <th style="width:11%">角色</th>
+        <th style="width:15%">事件/场景</th>
+        <th style="width:7%">触发方式</th>
+        <th style="width:7%">频率</th>
+        <th style="width:18%">看什么数据</th>
+        <th style="width:12%">展示形式</th>
+        <th style="width:8%">Agent</th>
+        <th style="width:16%">其他要求</th>
+        <th style="width:50px">操作</th>
+      </tr></thead><tbody>`;
+
+  rows.forEach((r, i) => {
+    html += `<tr>
+      <td contenteditable="true" onblur="updateWorkbench(${i},'role',this.textContent)" style="font-weight:600;">${esc(r.role||'')}</td>
+      <td contenteditable="true" onblur="updateWorkbench(${i},'event',this.textContent)">${esc(r.event||'')}</td>
+      <td><select onchange="updateWorkbench(${i},'activePassive',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="主动" ${r.activePassive==='主动'?'selected':''}>主动</option>
+        <option value="被动" ${r.activePassive==='被动'?'selected':''}>被动</option>
+      </select></td>
+      <td><select onchange="updateWorkbench(${i},'frequency',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        <option value="频发" ${r.frequency==='频发'?'selected':''}>频发</option>
+        <option value="偶发" ${r.frequency==='偶发'?'selected':''}>偶发</option>
+      </select></td>
+      <td contenteditable="true" onblur="updateWorkbench(${i},'viewWhat',this.textContent)">${esc(r.viewWhat||'')}</td>
+      <td contenteditable="true" onblur="updateWorkbench(${i},'displayType',this.textContent)" style="font-size:12px;">${esc(r.displayType||'')}</td>
+      <td><select onchange="updateWorkbench(${i},'agent',this.value)" style="font-size:12px;">
+        <option value="">--</option>
+        ${getAgentOptions().map(a=>`<option value="${a}" ${r.agent===a?'selected':''}>${a}</option>`).join('')}
+      </select></td>
+      <td contenteditable="true" onblur="updateWorkbench(${i},'notes',this.textContent)" style="font-size:12px;">${esc(r.notes||'')}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteWorkbench(${i})" style="font-size:11px;padding:2px 6px;">×</button></td>
+    </tr>`;
+  });
+
+  html += `</tbody></table></div>`;
+
+  const uRoles = [...new Set(rows.map(r=>r.role).filter(Boolean))];
+  const active = rows.filter(r=>r.activePassive==='主动').length;
+  const passive = rows.filter(r=>r.activePassive==='被动').length;
+  html += `<div class="kb-stats">
+    <span class="kb-stat">👤 ${uRoles.length}个角色</span>
+    <span class="kb-stat">📋 ${rows.length}条记录</span>
+    <span class="kb-stat">🔔 主动${active} / 被动${passive}</span>
+  </div></div>`;
+  return html;
+}
+
+function addWorkbench() {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (!prj.workbenches) prj.workbenches = [];
+    prj.workbenches.push({ role:'', event:'', activePassive:'', frequency:'', viewWhat:'', displayType:'', agent:'', notes:'' });
+  });
+  renderTabContent();
+}
+
+function updateWorkbench(idx, field, value) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { if (prj.workbenches && prj.workbenches[idx]) prj.workbenches[idx][field] = value; });
+}
+
+function deleteWorkbench(idx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { prj.workbenches.splice(idx, 1); });
+  renderTabContent();
+}
+
+function exportWorkbenchCSV() {
+  const p = getCurrentProject();
+  const rows = p.workbenches || [];
+  if (rows.length === 0) { showToast('无数据', 'error'); return; }
+  let csv = '\uFEFF角色,事件/场景,触发方式,频率,看什么数据,展示形式,Agent,其他要求\n';
+  rows.forEach(r => {
+    csv += [r.role,r.event,r.activePassive,r.frequency,r.viewWhat,r.displayType,r.agent,r.notes].map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(',') + '\n';
+  });
+  downloadFile(`${p.name}_工作台设计.csv`, csv);
+  showToast('CSV已导出', 'success');
+}
+
+// ============================================================
+// TAB: MVP切片
+// ============================================================
+function renderMvpTab() {
+  const p = getCurrentProject();
+  let html = `<div class="info-box">
+    <strong>MVP切片 = 按交付优先级给Agent分期。</strong> 
+    通用策略：基础数据Agent放一期 → 依赖基础数据的业务Agent放二期 → 分析与策略Agent放三期。<br>
+    点击「使用标准模板」自动按Agent列表顺序分配，或手动拖拽调整各阶段归属。
+  </div>`;
+
+  html += `<div class="card">
+    <div class="card-header">
+      <div class="card-title">🗂️ 分期交付计划</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="applyStandardTemplate()" ${(p.agents||[]).length===0?'disabled':''}>
+          📋 使用标准模板
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="addPhase()">+ 自定义阶段</button>
+      </div>
+    </div>
+    ${(p.agents||[]).length === 0 ? '<div class="empty-state" style="padding:20px;"><p style="font-size:12px;color:var(--text-muted);">⚠️ 请先在「Agent设计」Tab中添加Agent，再进行MVP分期规划。</p></div>' : ''}
+    <div id="phaseList">${renderPhases(p)}</div>
+    ${(p.phases||[]).length === 0 && (p.agents||[]).length > 0 ? '<div class="empty-state"><div class="es-icon">📅</div><p>点击「使用标准模板」一键生成，或「自定义阶段」手动添加</p></div>' : ''}
+  </div>`;
+  return html;
+}
+
+function renderPhases(p) {
+  if (!p.phases || p.phases.length === 0) return '';
+  const deps = ['无依赖（基础层）', '依赖一期数据', '依赖一二期数据'];
+  return p.phases.map((ph, i) => `
+    <div class="phase-card">
+      <div class="ph-header">
+        <div class="ph-num">${i+1}</div>
+        <div class="ph-title" contenteditable="true" onblur="updatePhase(${i},'title',this.textContent)">${esc(ph.title||'')}</div>
+        <button class="btn btn-danger btn-sm" onclick="deletePhase(${i})" style="margin-left:auto">删除</button>
+      </div>
+      <div class="ph-agents">
+        ${getAgentOptions().map(a => `
+          <label class="ph-agent-tag" style="cursor:pointer;">
+            <input type="checkbox" ${(ph.agents||[]).includes(a)?'checked':''} onchange="togglePhaseAgent(${i},'${a}',this.checked)" style="margin-right:4px;">${a}
+          </label>
+        `).join('')}
+        ${getAgentOptions().length === 0 ? '<span style="font-size:11px;color:var(--text-muted);">暂无可选Agent</span>' : ''}
+      </div>
+      <textarea style="width:100%;margin-top:8px;" rows="2" placeholder="阶段目标..." onblur="updatePhase(${i},'goal',this.value)">${esc(ph.goal||'')}</textarea>
+      <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">
+        🔗 ${deps[Math.min(i, deps.length-1)]} &nbsp;|&nbsp; 📦 ${(ph.agents||[]).length}个Agent
+      </div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// TAB: 报价方案
+// ============================================================
+function renderPricingTab() {
+  const p = getCurrentProject();
+  return `
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">💰 报价方案</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>报价模式</label>
+        <select id="pricingMode" onchange="updatePricing('mode',this.value)">
+          <option value="package" ${p.pricing.mode==='package'?'selected':''}>打包一口价（推荐新客）</option>
+          <option value="tiered" ${p.pricing.mode==='tiered'?'selected':''}>分层阶梯（推荐大客续约）</option>
+          <option value="baseFlex" ${p.pricing.mode==='baseFlex'?'selected':''}>基础+弹性</option>
+          <option value="value" ${p.pricing.mode==='value'?'selected':''}>价值分成（战略合作）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>客户规模</label>
+        <select id="pricingScale" onchange="updatePricing('scale',this.value)">
+          <option value="small" ${p.pricing.scale==='small'?'selected':''}>小型（&lt;500人）</option>
+          <option value="medium" ${p.pricing.scale==='medium'?'selected':''}>中型（500-3000人）</option>
+          <option value="large" ${p.pricing.scale==='large'?'selected':''}>大型（&gt;3000人）</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>选中Agent</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--border);border-radius:var(--radius);min-height:40px;">
+        ${getAgentOptions().map(a => `
+          <label style="display:flex;align-items:center;gap:4px;font-size:13px;cursor:pointer;padding:4px 8px;background:${(p.pricing.agents||[]).includes(a)?'var(--primary-light)':'#f1f5f9'};border-radius:var(--radius);">
+            <input type="checkbox" ${(p.pricing.agents||[]).includes(a)?'checked':''} onchange="togglePricingAgent('${a}',this.checked)">${a}
+          </label>
+        `).join('')}
+        ${getAgentOptions().length === 0 ? '<span style="color:var(--text-muted);font-size:12px;">先在Agent设计Tab添加Agent</span>' : ''}
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>实施服务费（万元）</label>
+        <input type="number" id="pricingImpl" value="${p.pricing.implementation||''}" onchange="updatePricing('implementation',parseFloat(this.value)||0)" placeholder="一次性费用">
+      </div>
+      <div class="form-group">
+        <label>Agent年费基数（万元/Agent/年）</label>
+        <input type="number" id="pricingAnnual" value="${p.pricing.annualPerAgent||''}" onchange="updatePricing('annualPerAgent',parseFloat(this.value)||0)">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>折扣（%，如80表示8折）</label>
+      <input type="number" id="pricingDiscount" value="${p.pricing.discount||100}" onchange="updatePricing('discount',parseFloat(this.value)||100)">
+    </div>
+    <div style="margin-top:16px;padding:16px;background:#f8fafc;border-radius:var(--radius);" id="pricingSummary">
+      ${renderPricingSummary(p)}
+    </div>
+  </div>`;
+}
+
+function renderPricingSummary(p) {
+  const agents = p.pricing.agents || [];
+  const impl = p.pricing.implementation || 0;
+  const annual = p.pricing.annualPerAgent || 0;
+  const discount = p.pricing.discount || 100;
+  if (agents.length === 0) return '<p style="color:var(--text-muted);font-size:13px;">选择Agent后显示报价预览</p>';
+  const agentAnnual = agents.length * annual * (discount/100);
+  const firstYear = impl + agentAnnual;
+  return `<div style="font-weight:600;margin-bottom:8px;">📊 报价预览</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+      <div>Agent数量：<strong>${agents.length}个</strong></div>
+      <div>折扣：<strong>${discount}%</strong></div>
+      <div>实施费：<strong>¥${impl}万</strong></div>
+      <div>Agent年费：<strong>¥${agentAnnual.toFixed(1)}万</strong></div>
+      <div style="grid-column:1/-1;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;">
+        首年合计：<strong style="color:var(--primary);font-size:16px;">¥${firstYear.toFixed(1)}万</strong>
+        &nbsp;&nbsp;续年：<strong>¥${agentAnnual.toFixed(1)}万/年</strong>
+      </div>
+    </div>`;
+}
+
+// ============================================================
+// TAB: 文档导出
+// ============================================================
+function renderExportTab() {
+  const p = getCurrentProject();
+  const exports = [
+    { icon:'📊', name:'方案建议书（汇报用）', desc:'面向客户/领导，含痛点分析、知识库摘要、Agent方案、报价。Markdown格式，可导入飞书/Notion。', fn:'generateReport' },
+    { icon:'📋', name:'Agent需求规格说明书', desc:'面向AI/开发执行者，以主体-事件-角色-规则-异常五层为核心，数据结构清晰。', fn:'generateAgentSpec' },
+    { icon:'📦', name:'完整项目文档包', desc:'一键导出以上两份文档。', fn:'generateFullDoc' }
+  ];
+
+  let html = `<div class="info-box">
+    <strong>每次导出都实时抓取最新知识库数据生成文档</strong>，无需手动同步。你可以随时迭代知识库，然后重新导出更新版本。
+  </div>`;
+
+  html += exports.map(e => `
+    <div class="export-option" onclick="${e.fn}()">
+      <div class="eo-icon">${e.icon}</div>
+      <div class="eo-info">
+        <div class="eo-name">${e.name}</div>
+        <div class="eo-desc">${e.desc}</div>
+      </div>
+      <button class="btn btn-primary btn-sm" style="white-space:nowrap;">导出 →</button>
+    </div>
+  `).join('');
+
+  // CSV batch export
+  html += `<div class="card" style="margin-top:16px;">
+    <div class="card-title" style="margin-bottom:12px;">📥 分表导出CSV</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" onclick="exportKbCSV('subjects')">主体表</button>
+      <button class="btn btn-outline btn-sm" onclick="exportKbCSV('kbEvents')">事件表</button>
+      <button class="btn btn-outline btn-sm" onclick="exportKbCSV('roles')">角色表</button>
+      <button class="btn btn-outline btn-sm" onclick="exportKbCSV('rules')">规则表</button>
+      <button class="btn btn-outline btn-sm" onclick="exportKbCSV('exceptions')">异常表</button>
+      <button class="btn btn-outline btn-sm" onclick="exportAgentCSV()">Agent清单</button>
+      <button class="btn btn-outline btn-sm" onclick="exportWorkbenchCSV()">工作台设计</button>
+    </div>
+  </div>`;
+
+  return html;
+}
+
+// ============================================================
+// DOCUMENT GENERATORS
+// ============================================================
+function generateReport() {
+  const p = getCurrentProject();
+  if (!p) return;
+  let md = `# ${p.name} — AI原生系统方案建议书\n\n`;
+  md += `**客户：** ${p.clientName || '未填写'}  \n**行业：** ${p.industry || '未填写'}  \n**日期：** ${new Date().toLocaleDateString('zh-CN')}\n\n`;
+  md += p.projectBackground ? `> ${p.projectBackground}\n\n` : '';
+  md += `---\n\n## 一、核心痛点分析\n\n`;
+  if ((p.painPoints||[]).length) {
+    md += '| # | 痛点描述 | 角色 | 主体 | Agent | 紧迫度 |\n|---|------|------|------|-------|--------|\n';
+    p.painPoints.forEach((pp,i) => { md += `| ${i+1} | ${pp.description} | ${pp.role||'-'} | ${pp.subject||'-'} | ${pp.agent||'待定'} | ${urgencyLabel(pp.urgency)} |\n`; });
+  } else { md += '（待补充）\n'; }
+
+  md += `\n## 二、系统知识库摘要\n\n`;
+  md += `### 主体层（${(p.subjects||[]).length}个）\n`;
+  if ((p.subjects||[]).length) { md += (p.subjects||[]).map(s=>`- **${s.name}** (${s.mainTable||'表待定'}) — ${s.lifecycle||'生命周期待填'}`).join('\n') + '\n'; } else { md += '（待补充）\n'; }
+  md += `\n### 角色层（${(p.roles||[]).length}个）\n`;
+  if ((p.roles||[]).length) { md += (p.roles||[]).map(r=>`- **${r.name}** — ${r.responsibilities||'职责待填'}`).join('\n') + '\n'; } else { md += '（待补充）\n'; }
+
+  md += `\n## 三、Agent方案\n\n`;
+  if ((p.agents||[]).length) {
+    md += '| Agent | 角色 | 主体 | 作用 | 人工切口 |\n|-------|------|------|------|----------|\n';
+    (p.agents||[]).forEach(a => { md += `| ${a.name} | ${a.role||'-'} | ${a.subject||'-'} | ${a.func||'-'} | ${a.cutPoints||'-'} |\n`; });
+  } else { md += '（待补充）\n'; }
+
+  md += `\n## 四、工作台设计概要\n\n`;
+  if ((p.workbenches||[]).length) {
+    md += '| 角色 | 事件 | 触发 | 频率 | 看什么 | 展示形式 |\n|------|------|------|------|--------|----------|\n';
+    p.workbenches.forEach(w => { md += `| ${w.role||'-'} | ${w.event||'-'} | ${w.activePassive||'-'} | ${w.frequency||'-'} | ${w.viewWhat||'-'} | ${w.displayType||'-'} |\n`; });
+  } else { md += '（待补充）\n'; }
+
+  md += `\n## 五、分期交付计划\n\n`;
+  if ((p.phases||[]).length) { p.phases.forEach((ph,i) => { md += `### 第${i+1}期：${ph.title||''}\n- Agent：${(ph.agents||[]).join('、')||'待定'}\n- 目标：${ph.goal||'待填'}\n\n`; }); } else { md += '（待补充）\n'; }
+
+  md += `\n## 六、报价方案\n\n`;
+  md += renderPricingSummary(p).replace(/<[^>]*>/g, '');
+
+  downloadFile(`${p.name}_方案建议书.md`, md);
+  showToast('方案建议书已导出', 'success');
+}
+
+function generateAgentSpec() {
+  const p = getCurrentProject();
+  if (!p) return;
+  let md = `# ${p.name} — Agent需求规格说明书\n\n> 生成日期：${new Date().toLocaleDateString('zh-CN')}\n\n---\n\n`;
+
+  md += `## 一、主体层（${(p.subjects||[]).length}个）\n\n`;
+  if ((p.subjects||[]).length) {
+    md += '| 主体 | 主数据表 | 字段清单 | 状态列表 | 生命周期 | 归属Agent |\n|------|---------|---------|---------|---------|----------|\n';
+    p.subjects.forEach(s => {
+      let fieldStr = s.fields || '';
+      if (s.subjectFields && s.subjectFields.length > 0) {
+        fieldStr = s.subjectFields.map(f => `${f.name||''}(${f.type||'TEXT'})${f.required?'*':''}`).join(', ');
+      }
+      md += `| ${s.name||'-'} | ${s.mainTable||'-'} | ${fieldStr||'-'} | ${s.stateList||'-'} | ${s.lifecycle||'-'} | ${s.agent||'-'} |\n`;
+    });
+  } else { md += '（待补充）\n'; }
+
+  md += `\n## 二、事件层（${(p.kbEvents||[]).length}个）\n\n`;
+  if ((p.kbEvents||[]).length) {
+    md += '| 事件 | 类型 | 所属主体 | 触发条件 | 操作权限 | 数据来源 | 规则稳定性 | 处理Agent |\n|------|------|---------|---------|---------|---------|-----------|----------|\n';
+    p.kbEvents.forEach(e => { md += `| ${e.name||'-'} | ${e.type||'-'} | ${e.subject||'-'} | ${e.trigger||'-'} | ${e.permission||'-'} | ${e.dataSource||'-'} | ${e.ruleStability||'-'} | ${e.agent||'-'} |\n`; });
+  } else { md += '（待补充）\n'; }
+
+  md += `\n## 三、角色层（${(p.roles||[]).length}个）\n\n`;
+  if ((p.roles||[]).length) {
+    md += '| 角色 | 职责 | 管哪些主体 | 参与哪些事件 | 视图需求 |\n|------|------|-----------|------------|----------|\n';
+    p.roles.forEach(r => { md += `| ${r.name||'-'} | ${r.responsibilities||'-'} | ${r.viewSubjects||'-'} | ${r.viewEvents||'-'} | ${r.needsView||'-'} |\n`; });
+  } else { md += '（待补充）\n'; }
+
+  md += `\n## 四、规则层（${(p.rules||[]).length}个）\n\n`;
+  if ((p.rules||[]).length) {
+    md += '| 规则 | 确定性 | 稳定性 | 归属方 | 变化频率 | 描述 |\n|------|--------|--------|--------|---------|------|\n';
+    p.rules.forEach(r => { md += `| ${r.name||'-'} | ${r.certainty||'-'} | ${r.stability||'-'} | ${r.owner||'-'} | ${r.changeFreq||'-'} | ${r.desc||'-'} |\n`; });
+  } else { md += '（待补充）\n'; }
+
+  md += `\n## 五、异常层（${(p.exceptions||[]).length}个）\n\n`;
+  if ((p.exceptions||[]).length) {
+    md += '| 异常 | 类型 | 紧迫度 | 触发Agent | 处理方式 | 兜底责任人 | SLA |\n|------|------|--------|----------|---------|-----------|-----|\n';
+    p.exceptions.forEach(e => { md += `| ${e.name||'-'} | ${e.type||'-'} | ${e.urgency||'-'} | ${e.agent||'-'} | ${e.handler||'-'} | ${e.fallback||'-'} | ${e.sla||'-'} |\n`; });
+  } else { md += '（待补充）\n'; }
+
+  md += `\n## 六、Agent清单\n\n`;
+  md += '| Agent | 角色 | 主体 | 作用 | 人工切口 |\n|-------|------|------|------|----------|\n';
+  (p.agents||[]).forEach(a => { md += `| ${a.name} | ${a.role||'-'} | ${a.subject||'-'} | ${a.func||'-'} | ${a.cutPoints||'-'} |\n`; });
+
+  md += `\n## 七、工作台设计\n\n`;
+  if ((p.workbenches||[]).length) {
+    md += '| 角色 | 事件 | 触发 | 频率 | 看什么 | 展示形式 | Agent | 其他要求 |\n|------|------|------|------|--------|----------|-------|----------|\n';
+    p.workbenches.forEach(w => { md += `| ${w.role||'-'} | ${w.event||'-'} | ${w.activePassive||'-'} | ${w.frequency||'-'} | ${w.viewWhat||'-'} | ${w.displayType||'-'} | ${w.agent||'-'} | ${w.notes||'-'} |\n`; });
+  } else { md += '（待补充）\n'; }
+
+  downloadFile(`${p.name}_需求规格说明书.md`, md);
+  showToast('需求规格说明书已导出', 'success');
+}
+
+function generateFullDoc() {
+  generateReport();
+  setTimeout(() => generateAgentSpec(), 400);
+}
+
+// ============================================================
+// SHARED CRUD HELPERS
+// ============================================================
+function updatePainPoint(idx, field, value) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { if (prj.painPoints[idx]) prj.painPoints[idx][field] = value; });
+}
+function deletePainPoint(idx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { prj.painPoints.splice(idx, 1); });
+  renderTabContent();
+}
+
+function updateFlow(idx, field, value) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { if ((prj.flows||[])[idx]) prj.flows[idx][field] = value; });
+}
+function deleteFlow(idx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { prj.flows.splice(idx, 1); });
+  renderTabContent();
+}
+function addFlowStep() {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (!prj.flows) prj.flows = [];
+    prj.flows.push({ title:'新流程步骤', agent:'', desc:'' });
+  });
+  renderTabContent();
+}
+
+function addPhase() {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (!prj.phases) prj.phases = [];
+    prj.phases.push({ title:'第'+(prj.phases.length+1)+'期', agents:[], goal:'' });
+  });
+  renderTabContent();
+}
+
+function applyStandardTemplate() {
+  const p = getCurrentProject();
+  const agents = getAgentOptions();
+  if (agents.length === 0) { showToast('请先在Agent设计Tab添加Agent', 'error'); return; }
+
+  // Generic 3-phase distribution: split agents evenly
+  const total = agents.length;
+  const perPhase = Math.ceil(total / 3);
+  const phase1 = agents.slice(0, perPhase);
+  const phase2 = agents.slice(perPhase, perPhase * 2);
+  const phase3 = agents.slice(perPhase * 2);
+
+  updateProject(p.id, prj => {
+    prj.phases = [
+      { title: '一期：基础层（核心数据）', agents: phase1, goal: '建立核心数据主体的增删改查与生命周期管理能力' },
+      { title: '二期：业务层（流程联动）', agents: phase2, goal: '打通跨主体业务流程，实现自动化流转与协作' },
+      { title: '三期：分析层（智能决策）', agents: phase3, goal: '数据分析、异常检测、策略优化与持续改进' }
+    ];
+  });
+  renderTabContent();
+  showToast('标准模板已应用（按Agent列表顺序均分三期）', 'success');
+}
+
+function updatePhase(idx, field, value) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { if (prj.phases[idx]) prj.phases[idx][field] = value; });
+}
+function deletePhase(idx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { prj.phases.splice(idx, 1); });
+  renderTabContent();
+}
+function togglePhaseAgent(phaseIdx, agentName, checked) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (!prj.phases[phaseIdx].agents) prj.phases[phaseIdx].agents = [];
+    if (checked) { if (!prj.phases[phaseIdx].agents.includes(agentName)) prj.phases[phaseIdx].agents.push(agentName); }
+    else { prj.phases[phaseIdx].agents = prj.phases[phaseIdx].agents.filter(a => a !== agentName); }
+  });
+}
+
+function updatePricing(field, value) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { prj.pricing[field] = value; });
+  const summaryEl = document.getElementById('pricingSummary');
+  if (summaryEl) summaryEl.innerHTML = renderPricingSummary(getCurrentProject());
+}
+function togglePricingAgent(name, checked) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => {
+    if (!prj.pricing.agents) prj.pricing.agents = [];
+    if (checked) { if (!prj.pricing.agents.includes(name)) prj.pricing.agents.push(name); }
+    else { prj.pricing.agents = prj.pricing.agents.filter(a => a !== name); }
+  });
+  const summaryEl = document.getElementById('pricingSummary');
+  if (summaryEl) summaryEl.innerHTML = renderPricingSummary(getCurrentProject());
+}
+
+// ============================================================
+// FILE HANDLING
+// ============================================================
+function handleFileSelect(event) {
+  Array.from(event.target.files).forEach(file => processFile(file));
+  event.target.value = '';
+}
+function handleFileDrop(event) {
+  event.preventDefault();
+  document.getElementById('uploadZone').classList.remove('dragover');
+  Array.from(event.dataTransfer.files).forEach(file => processFile(file));
+}
+function processFile(file) {
+  const maxSize = 10 * 1024 * 1024;
+  if (file.size > maxSize) { showToast(`${file.name} 超过10MB限制`, 'error'); return; }
+  const ext = file.name.split('.').pop().toLowerCase();
+  const allowed = ['pdf','docx','txt','md'];
+  if (!allowed.includes(ext)) { showToast('不支持该文件格式', 'error'); return; }
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    let content = '';
+    try {
+      if (ext === 'pdf' && typeof pdfjsLib !== 'undefined') {
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(e.target.result) }).promise;
+        for (let i = 1; i <= Math.min(pdf.numPages, 20); i++) {
+          const page = await pdf.getPage(i);
+          const tc = await page.getTextContent();
+          content += tc.items.map(s => s.str).join(' ') + '\n';
+        }
+      } else if (ext === 'docx' && typeof mammoth !== 'undefined') {
+        const result = await mammoth.extractRawText({ arrayBuffer: e.target.result });
+        content = result.value;
+      } else {
+        content = new TextDecoder().decode(e.target.result);
+      }
+    } catch(err) { content = '[文件解析失败]'; }
+
+    const p = getCurrentProject();
+    updateProject(p.id, prj => {
+      if (!prj.materials) prj.materials = [];
+      prj.materials.push({ name: file.name, type: ext, size: file.size, content: content.slice(0, 8000), uploadedAt: Date.now() });
+    });
+    document.getElementById('fileList').innerHTML = renderFileList(getCurrentProject());
+    const btn = document.getElementById('btnAiParse');
+    if (btn) { btn.disabled = false; btn.textContent = '🚀 开始拆解'; }
+    showToast(`${file.name} 上传成功`, 'success');
+  };
+  if (ext === 'pdf' || ext === 'docx') reader.readAsArrayBuffer(file);
+  else reader.readAsText(file, 'utf-8');
+}
+
+function removeMaterial(idx) {
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { prj.materials.splice(idx, 1); });
+  renderTabContent();
+}
+
+// ============================================================
+// AI PARSE — 多厂商支持
+// ============================================================
+const AI_VENDORS = {
+  openai: { name:'OpenAI', endpoint:'https://api.openai.com/v1/chat/completions', models:['gpt-4o','gpt-4o-mini','gpt-4-turbo','o3-mini'], defaultModel:'gpt-4o-mini', keyHelp:'platform.openai.com → API keys' },
+  deepseek: { name:'DeepSeek', endpoint:'https://api.deepseek.com/v1/chat/completions', models:['deepseek-chat','deepseek-reasoner'], defaultModel:'deepseek-chat', keyHelp:'platform.deepseek.com → API keys' },
+  qwen: { name:'通义千问 (阿里)', endpoint:'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', models:['qwen-turbo','qwen-plus','qwen-max','qwen-max-longcontext'], defaultModel:'qwen-plus', keyHelp:'阿里云百炼控制台 → 模型服务 → API-KEY' },
+  glm: { name:'GLM (智谱)', endpoint:'https://open.bigmodel.cn/api/paas/v4/chat/completions', models:['glm-4-flash','glm-4','glm-4-plus'], defaultModel:'glm-4-flash', keyHelp:'open.bigmodel.cn → API Keys' },
+  moonshot: { name:'Moonshot (月之暗面)', endpoint:'https://api.moonshot.cn/v1/chat/completions', models:['moonshot-v1-8k','moonshot-v1-32k','moonshot-v1-128k'], defaultModel:'moonshot-v1-8k', keyHelp:'platform.moonshot.cn → API Keys' },
+  custom: { name:'自定义 (OpenAI兼容)', endpoint:'', models:[], defaultModel:'', keyHelp:'输入兼容 OpenAI 格式的 API 端点地址和模型名称' }
+};
+
+function renderVendorOptions(selected) {
+  return Object.entries(AI_VENDORS).map(([k,v]) =>
+    `<option value="${k}" ${k===selected?'selected':''}>${v.name}</option>`).join('');
+}
+
+function renderModelOptions(vendorKey, selected) {
+  const v = AI_VENDORS[vendorKey];
+  if (!v || vendorKey==='custom') return `<option value="">-- 请手动输入模型名 --</option>`;
+  return v.models.map(m => `<option value="${m}" ${m===selected||(!selected&&m===v.defaultModel)?'selected':''}>${m}</option>`).join('');
+}
+
+function getVendorHint(vendorKey) {
+  const v = AI_VENDORS[vendorKey];
+  if (!v) return '';
+  if (vendorKey==='custom') return `💡 输入兼容 OpenAI 格式的端点地址，如 https://api.deepseek.com/v1/chat/completions，以及对应模型名`;
+  return `🔑 前往 ${v.keyHelp} 获取 API Key；端点：${v.endpoint}`;
+}
+
+function onVendorChange() {
+  const vendor = document.getElementById('aiVendorSelect').value;
+  const modelSel = document.getElementById('aiModelSelect');
+  const customModel = document.getElementById('customModelInput');
+  const customEp = document.getElementById('customEndpointInput');
+  const hint = document.getElementById('aiVendorHint');
+
+  const savedModel = localStorage.getItem('agentStudio_model')||'';
+  if (vendor==='custom') {
+    modelSel.style.display = 'none';
+    customModel.style.display = '';
+    customModel.value = savedModel || '';
+    customEp.style.display = '';
+    customEp.value = localStorage.getItem('agentStudio_customEndpoint')||'';
+  } else {
+    modelSel.style.display = '';
+    customModel.style.display = 'none';
+    customEp.style.display = 'none';
+    modelSel.innerHTML = renderModelOptions(vendor, savedModel||AI_VENDORS[vendor].defaultModel);
+  }
+  hint.textContent = getVendorHint(vendor);
+}
+
+function saveAllAiConfig() {
+  const vendor = document.getElementById('aiVendorSelect').value;
+  const model = vendor==='custom' ? document.getElementById('customModelInput').value.trim() : document.getElementById('aiModelSelect').value;
+  const customEp = document.getElementById('customEndpointInput').value.trim();
+  const key = document.getElementById('apiKeyInput').value.trim();
+
+  localStorage.setItem('agentStudio_vendor', vendor);
+  localStorage.setItem('agentStudio_model', model);
+  localStorage.setItem('agentStudio_customEndpoint', customEp);
+  if (key) localStorage.setItem('agentStudio_apiKey', key);
+  showToast('AI配置已保存', 'success');
+}
+
+function saveApiKey() { saveAllAiConfig(); }
+
+// 页面加载时同步AI配置显示状态
+function initAiConfig() {
+  const vendorSel = document.getElementById('aiVendorSelect');
+  if (vendorSel) onVendorChange();
+}
+
+function toggleAiPanel() {
+  const panel = document.querySelector('.ai-parse-panel');
+  if (!panel) return;
+  panel.classList.toggle('expanded');
+  const toggle = panel.querySelector('.ai-toggle');
+  if (toggle) toggle.textContent = panel.classList.contains('expanded') ? '▲' : '▼';
+}
+
+async function runAiParse() {
+  const p = getCurrentProject();
+  const btn = document.getElementById('btnAiParse');
+  const resultEl = document.getElementById('aiParseResult');
+  if (!p || !p.materials || p.materials.length === 0) { showToast('请先上传资料', 'error'); return; }
+
+  // 读取当前页面上的配置（兼容未保存场景）
+  const vendorKey = document.getElementById('aiVendorSelect').value;
+  const modelName = vendorKey==='custom' ? document.getElementById('customModelInput').value.trim() : document.getElementById('aiModelSelect').value;
+  const customEp = document.getElementById('customEndpointInput').value.trim();
+  const apiKey = document.getElementById('apiKeyInput').value.trim() || localStorage.getItem('agentStudio_apiKey');
+
+  if (!apiKey) { showToast('请先填写API Key并保存配置', 'error'); return; }
+
+  const vendor = AI_VENDORS[vendorKey];
+  let endpoint = vendorKey==='custom' ? customEp : vendor.endpoint;
+  let model = vendorKey==='custom' ? modelName : (modelName || vendor.defaultModel);
+
+  if (!endpoint) { showToast('请填写自定义端点地址', 'error'); return; }
+  if (!model) { showToast('请选择或填写模型名称', 'error'); return; }
+
+  btn.disabled = true;
+  btn.textContent = '⏳ 分析中...';
+  resultEl.style.display = 'block';
+  resultEl.innerHTML = `<div style="color:#fff;padding:8px;">正在使用 ${vendorKey==='custom'?'自定义':vendor.name} / ${model} 分析资料，请稍候...</div>`;
+
+  const allContent = p.materials.map(m => `【${m.name}】\n${m.content}`).join('\n\n---\n\n');
+
+  const prompt = `你是AI原生系统的需求分析专家。请分析以下客户资料，按五层知识模型提取信息：
+1. 主体层：识别系统涉及的核心数据主体（如：客户、订单、合同、任务等）
+2. 事件层：识别每个主体上发生的关键事件（如：创建、审核、分配、结算等）
+3. 角色层：识别参与业务的人员角色（如：运营专员、部门主管、财务人员等）
+4. 规则层：识别业务规则（如：审核流程、计费规则、库存阀值等）
+5. 异常层：识别需要人工干预的异常场景（如：超时未处理、金额异常、数据冲突等）
+
+请以JSON格式返回，结构如下：
+{
+  "subjects": [{"name":"主体名","mainTable":"建议表名","lifecycle":"核心生命周期"}],
+  "kbEvents": [{"name":"事件名","type":"生命周期|属性变更|批量处理|外部事件","subject":"所属主体","dataSource":"手动填写|来自表单|来自外部系统|系统计算"}],
+  "roles": [{"name":"角色名","responsibilities":"主要职责"}],
+  "rules": [{"name":"规则名","certainty":"确定|半确定|不确定","stability":"固定法规|可配置|动态政策","desc":"规则描述"}],
+  "exceptions": [{"name":"异常名","urgency":"高|中|低","handler":"人工确认|Agent建议|升级上报","desc":"异常描述"}]
+}
+
+客户资料如下：
+${allContent.slice(0, 6000)}`;
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model: model,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.3,
+        max_tokens: 2000
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || `HTTP ${response.status}`);
+    const text = data.choices[0].message.content;
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('无法解析返回的JSON');
+    const parsed = JSON.parse(jsonMatch[0]);
+    showParsePreview(parsed);
+  } catch(e) {
+    resultEl.innerHTML = `<div style="color:#fff;background:rgba(220,38,38,.3);padding:12px;border-radius:8px;">❌ 分析失败：${e.message}<br><small>请检查厂商/模型/API Key是否匹配，或资料内容是否可读。</small></div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚀 重新分析';
+  }
+}
+
+function showParsePreview(parsed) {
+  const resultEl = document.getElementById('aiParseResult');
+  window._parsedData = parsed;
+
+  let html = `<div class="parse-preview">
+    <h4>🎉 解析完成，请选择要入库的项目（点击切换选中状态）</h4>`;
+
+  const sections = [
+    { key:'subjects', label:'📦 主体', fields:['name','mainTable','lifecycle'] },
+    { key:'kbEvents', label:'⚡ 事件', fields:['name','type','subject'] },
+    { key:'roles', label:'👤 角色', fields:['name','responsibilities'] },
+    { key:'rules', label:'📐 规则', fields:['name','certainty','stability'] },
+    { key:'exceptions', label:'⚠️ 异常', fields:['name','urgency','handler'] }
+  ];
+
+  sections.forEach(s => {
+    const items = (parsed[s.key] || []);
+    if (items.length === 0) return;
+    html += `<div class="parse-preview-section">
+      <h5>${s.label}（${items.length}条）</h5>
+      <div>`;
+    items.forEach((item, i) => {
+      const label = s.fields.map(f => item[f]).filter(Boolean).join(' · ');
+      html += `<span class="parse-item selected" data-key="${s.key}" data-idx="${i}" onclick="this.classList.toggle('selected')">${label}</span>`;
+    });
+    html += `</div></div>`;
+  });
+
+  html += `<div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+    <button class="btn btn-outline btn-sm" onclick="document.getElementById('aiParseResult').style.display='none'">取消</button>
+    <button class="btn btn-primary btn-sm" onclick="importParseToKB()">✓ 导入选中项到知识库</button>
+  </div></div>`;
+
+  resultEl.innerHTML = html;
+}
+
+function importParseToKB() {
+  const parsed = window._parsedData;
+  if (!parsed) return;
+  const p = getCurrentProject();
+  const selected = {};
+  document.querySelectorAll('.parse-item.selected').forEach(el => {
+    const key = el.dataset.key;
+    const idx = parseInt(el.dataset.idx);
+    if (!selected[key]) selected[key] = [];
+    selected[key].push(idx);
+  });
+
+  let totalImported = 0;
+  updateProject(p.id, prj => {
+    const defaults = {
+      subjects: { name:'', mainTable:'', fields:'', stateList:'', lifecycle:'', agent:'' },
+      kbEvents: { name:'', type:'', subject:'', trigger:'', permission:'', dataSource:'', ruleStability:'', agent:'' },
+      roles:    { name:'', responsibilities:'', viewSubjects:'', viewEvents:'', needsView:'' },
+      rules:    { name:'', certainty:'', stability:'', owner:'', changeFreq:'', desc:'' },
+      exceptions:{ name:'', type:'', urgency:'', agent:'', handler:'', fallback:'', sla:'', desc:'' }
+    };
+    Object.keys(selected).forEach(key => {
+      if (!prj[key]) prj[key] = [];
+      selected[key].forEach(idx => {
+        const item = parsed[key][idx];
+        if (item && !prj[key].find(r => r.name === item.name)) {
+          prj[key].push({ ...defaults[key], ...item });
+          totalImported++;
+        }
+      });
+    });
+  });
+
+  showToast(`已导入 ${totalImported} 条记录到知识库`, 'success');
+  document.getElementById('aiParseResult').style.display = 'none';
+  state.currentTab = 'kb';
+  renderTabContent();
+  renderTabs();
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function getAgentOptions() {
+  const p = getCurrentProject();
+  return (p && p.agents) ? p.agents.map(a => a.name) : [];
+}
+
+function getSubjectOptions() {
+  const p = getCurrentProject();
+  return (p && p.subjects) ? p.subjects.map(s => s.name).filter(Boolean) : [];
+}
+
+function getEventOptions() {
+  const p = getCurrentProject();
+  return (p && p.kbEvents) ? p.kbEvents.map(e => e.name).filter(Boolean) : [];
+}
+
+function getRoleOptions() {
+  const p = getCurrentProject();
+  return (p && p.roles) ? p.roles.map(r => r.name).filter(Boolean) : [];
+}
+
+// Multi-select popup for roles table
+function toggleMultiSelect(e, rowIdx, field) {
+  e.stopPropagation();
+  // Close any existing popup
+  const existing = document.querySelector('.multi-select-popup');
+  if (existing) { existing.remove(); return; }
+
+  const p = getCurrentProject();
+  const role = p.roles[rowIdx];
+  const selected = (role[field] || '').split(',').map(s => s.trim()).filter(Boolean);
+  const options = field === 'viewSubjects' ? getSubjectOptions() : getEventOptions();
+  if (options.length === 0) { showToast('请先在知识库添加'+(field==='viewSubjects'?'主体':'事件'), 'error'); return; }
+
+  const popup = document.createElement('div');
+  popup.className = 'multi-select-popup';
+  popup.innerHTML = options.map(opt => `
+    <label class="ms-option">
+      <input type="checkbox" value="${opt}" ${selected.includes(opt)?'checked':''} onchange="updateMultiSelect(${rowIdx},'${field}')"> ${opt}
+    </label>
+  `).join('');
+
+  const rect = e.target.getBoundingClientRect();
+  popup.style.left = rect.left + 'px';
+  popup.style.top = (rect.bottom + 4) + 'px';
+
+  document.body.appendChild(popup);
+  setTimeout(() => document.addEventListener('click', function closePopup() {
+    popup.remove();
+    document.removeEventListener('click', closePopup);
+  }, { once: true }), 0);
+}
+
+function updateMultiSelect(rowIdx, field) {
+  const popup = document.querySelector('.multi-select-popup');
+  if (!popup) return;
+  const checked = [...popup.querySelectorAll('input:checked')].map(cb => cb.value);
+  const p = getCurrentProject();
+  updateProject(p.id, prj => { if (prj.roles[rowIdx]) prj.roles[rowIdx][field] = checked.join(','); });
+  // Update the display in the table cell
+  const cell = document.getElementById(`role-cell-${rowIdx}-${field}`);
+  if (cell) cell.innerHTML = renderMultiSelectTags(checked);
+}
+
+function renderMultiSelectTags(selected) {
+  if (!selected || selected.length === 0) return '<span style="color:var(--text-muted);font-size:12px;">点击选择...</span>';
+  return selected.map(s => `<span class="ms-tag">${s}</span>`).join('');
+}
+
+function esc(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+
+function fmtDate(ts) {
+  const d = new Date(ts);
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + 'B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + 'KB';
+  return (bytes/(1024*1024)).toFixed(1) + 'MB';
+}
+
+function urgencyLabel(u) {
+  return u === 'high' ? '高紧迫' : u === 'mid' ? '中紧迫' : '低紧迫';
+}
+
+function downloadFile(filename, content) {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function showToast(msg, type) {
+  const toast = document.createElement('div');
+  toast.className = `toast ${type || 'info'}`;
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.remove(); }, 2500);
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// PROJECT MANAGEMENT
+// ============================================================
+function showNewProjectModal() {
+  document.getElementById('newProjectModal').style.display = 'flex';
+  setTimeout(() => document.getElementById('npName').focus(), 100);
+}
+
+function hideModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function createProject() {
+  const name = document.getElementById('npName').value.trim();
+  if (!name) { showToast('请输入项目名称', 'error'); return; }
+  const client = document.getElementById('npClient').value.trim();
+  const industry = document.getElementById('npIndustry').value.trim();
+  const projects = loadProjects();
+  const p = createEmptyProject(name, client, industry);
+  projects.unshift(p);
+  saveProjects(projects);
+  hideModal('newProjectModal');
+  document.getElementById('npName').value = '';
+  document.getElementById('npClient').value = '';
+  document.getElementById('npIndustry').value = '';
+  openProject(p.id);
+  showToast('项目已创建', 'success');
+}
+
+function openProject(id) {
+  state.currentProjectId = id;
+  state.currentTab = 'overview';
+  saveCurrent();
+  renderSidebar();
+  renderMain();
+}
+
+function handleDeleteProject(id) {
+  if (!confirm('确定要删除该项目吗？此操作不可恢复。')) return;
+  deleteProject(id);
+  if (state.currentProjectId === id) {
+    state.currentProjectId = null;
+    localStorage.removeItem(CURRENT_KEY);
+  }
+  state.projects = loadProjects();
+  renderSidebar();
+  renderMain();
+  showToast('项目已删除', 'success');
+}
+
+// Modal click outside
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('modal-overlay')) {
+    e.target.style.display = 'none';
+  }
+});
+
+// ============================================================
+// INIT — with v2.0 data migration
+// ============================================================
+(function init() {
+  state.projects = loadProjects();
+
+  // === v2.0 Migration ===
+  let migrated = false;
+  state.projects = state.projects.map(p => {
+    // Ensure all v2.0 fields exist
+    if (!('subjects' in p)) { p.subjects = []; migrated = true; }
+    if (!('kbEvents' in p)) { p.kbEvents = []; migrated = true; }
+    if (!('roles' in p)) { p.roles = []; migrated = true; }
+    if (!('rules' in p)) { p.rules = []; migrated = true; }
+    if (!('exceptions' in p)) { p.exceptions = []; migrated = true; }
+    if (!('painPoints' in p)) { p.painPoints = []; migrated = true; }
+    if (!('materials' in p)) { p.materials = []; migrated = true; }
+    if (!('workbenches' in p)) { p.workbenches = []; migrated = true; }
+    // Ensure subjects have subjectFields
+    if (p.subjects) p.subjects.forEach(s => { if (!('subjectFields' in s)) s.subjectFields = []; });
+
+    // Strip legacy fields
+    if ('gates' in p) { delete p.gates; migrated = true; }
+    if ('fourLayer' in p) { delete p.fourLayer; migrated = true; }
+    if ('flows' in p) { delete p.flows; migrated = true; }
+
+    // Explode old unifiedModel → new kb tables
+    if (p.unifiedModel && p.unifiedModel.length > 0) {
+      p.unifiedModel.forEach(row => {
+        if (row.subject && !p.subjects.find(s => s.name === row.subject))
+          p.subjects.push({ name: row.subject, mainTable:'', fields:'', subjectFields:[], stateList:'', lifecycle: row.lifecycle||'', agent: row.agent||'' });
+        if (row.event && !p.kbEvents.find(e => e.name === row.event))
+          p.kbEvents.push({ name: row.event, type: row.eventType||'', subject: row.subject||'', trigger:'', permission: row.role||'', dataSource:'', ruleStability:'', agent: row.agent||'' });
+        if (row.role && !p.roles.find(r => r.name === row.role))
+          p.roles.push({ name: row.role, responsibilities:'', viewSubjects: row.subject||'', viewEvents: row.event||'', needsView:'' });
+        if (row.rule && !p.rules.find(r => r.name === row.rule))
+          p.rules.push({ name: row.rule, certainty:'', stability:'', owner: row.role||'', changeFreq:'', desc: row.exception||'' });
+        if (row.exception && !p.exceptions.find(ex => ex.name === row.exception))
+          p.exceptions.push({ name: row.exception, type:'', urgency:'', agent: row.agent||'', handler: row.handler||'', fallback:'', sla:'', desc:'' });
+      });
+      migrated = true;
+    }
+
+    // Legacy agent {name,desc} → {name,role,subject,func,cutPoints}
+    if (p.agents && p.agents.length && p.agents[0] && 'desc' in p.agents[0] && !('role' in p.agents[0])) {
+      p.agents = p.agents.map(a => ({ name: a.name, role:'', subject:'', func: a.desc||'', cutPoints:'' }));
+      migrated = true;
+    }
+
+    return p;
+  });
+
+  if (migrated) { saveProjects(state.projects); }
+
+  const lastId = localStorage.getItem(CURRENT_KEY);
+  if (lastId && getProject(lastId)) {
+    state.currentProjectId = lastId;
+  }
+  renderSidebar();
+  renderMain();
+})();
+</script>
+
+</body>
+</html>
